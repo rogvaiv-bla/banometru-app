@@ -78,6 +78,12 @@ function numeMagazin(text, cunoscute) {
   const nume = (text ?? "").trim().replace(/\s+/g, " ");
   return cunoscute.find(m => ` ${simplu(nume)} `.includes(` ${simplu(m)} `)) ?? nume;
 }
+/** Cel mult 5 magazine în care un cuvânt începe cu ce s-a scris; întâi cele care încep chiar ele așa. */
+function propuse(text, cunoscute) {
+  const t = simplu(text), incepe = m => simplu(m).startsWith(t);
+  if (!t || cunoscute.some(m => simplu(m) === t)) return [];
+  return cunoscute.filter(m => ` ${simplu(m)}`.includes(` ${t}`)).sort((a, b) => incepe(b) - incepe(a)).slice(0, 5);
+}
 /** Ca pe bon: bucățile se adună, iar un produs cântărit e un articol. */
 const articole = produse => produse.filter(p => p.tip === "produs").reduce((s, p) => s + (p.unitate === "kg" ? 1 : Math.abs(p.cantitate) || 1), 0);
 const linii = produse => produse.filter(p => p.tip === "produs").length;
@@ -297,12 +303,22 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       el("p", { style: "margin-top:16px" }, leg("Schimbă cheia Gemini", cereCheia)));
   }
 
+  /** Cu magazinele știute propuse dedesubt, pe măsură ce scrii: lista browserului (datalist) nu apare sigur pe iPhone. */
+  function campMagazin(eticheta, valoare, atribute) {
+    const caseta = camp(eticheta, "magazin", valoare, { maxlength: "40", ...atribute }), input = caseta.querySelector("input");
+    const lista = el("div", { class: "propuneri", role: "group", "aria-label": "Magazine știute" });
+    input.addEventListener("input", () => lista.replaceChildren(...propuse(input.value, cunoscute()).map(m => leg(m, () => {
+      input.value = m;
+      input.dispatchEvent(new Event("input", { bubbles: true }));  // golește lista și anunță formularul
+    }, {}))));
+    return el("div", {}, caseta, lista);
+  }
+
   /** O plată știută doar din extrasul de cont: un bon cu un singur rând. b: plata deja salvată care se modifică. */
   function scriePlata(b = null) {
     const veche = b?.produse[0], alege = alegeCategoria(b ? date.produse.find(p => p.bon_id === b.id).categorie : categoria(FARA_BON));
     const mesaj = el("p", { role: "alert" }), salveaza = el("button", {}, "Salvează plata"), categorie = alege.querySelector("select");
-    const formular = el("form", {}, camp("Magazin sau firmă", "magazin", b?.magazin, { maxlength: "40", required: "", list: "locuri", placeholder: "ca pe extrasul de cont" }),
-      el("datalist", { id: "locuri" }, ...cunoscute().map(m => el("option", { value: m }))),
+    const formular = el("form", {}, campMagazin("Magazin sau firmă", b?.magazin, { required: "", placeholder: "ca pe extrasul de cont" }),
       camp("Suma, în euro", "suma", b ? bani(b.total / 100) : "", { ...cifre, required: "", placeholder: "ex. 12,99" }), camp("Data", "data", b?.data ?? azi(), { type: "date", "data-max": azi() }),
       alege, camp("Ce a fost (opțional)", "detalii", veche?.detalii, { maxlength: "60", placeholder: "ex. Tuns" }),
       el("p", { class: "nota" }, `Dacă nu știi ce ai cumpărat, lasă categoria „${FARA_BON}”. Ce se repetă lunar se adaugă la Cheltuieli fixe, iar ce ține de mașină, la Mașina.`), salveaza, mesaj);
@@ -460,8 +476,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
     const editare = el("details", {}, el("summary", {}, "Vezi și modifică produsele"),
       el("p", { class: "nota" }, `${id ? "" : `Citit cu ${model}. `}Compară cu ${factura ? "factura" : "bonul"}.`),
       el("div", { class: "campuri" },
-        camp("Magazin", "magazin", numeMagazin(citit.magazin, cunoscute()), { maxlength: "40", list: "magazine-cunoscute" }),
-        el("datalist", { id: "magazine-cunoscute" }, ...cunoscute().map(m => el("option", { value: m }))),
+        campMagazin("Magazin", numeMagazin(citit.magazin, cunoscute())),
         lista("Tip", "tip", [["vanzare", "Cumpărare"], ["retur", "Retur"]], citit.tip),
         camp("Data", "data", /^\d{4}-\d\d-\d\d$/.test(citit.data) ? citit.data : "", { type: "date", "data-max": azi() }),
         camp("Ora", "ora", citit.ora?.match(/^\d\d[:h]\d\d/)?.[0].replace("h", ":"), { type: "time" }),

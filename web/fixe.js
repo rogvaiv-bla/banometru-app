@@ -45,7 +45,7 @@ let fixaMasinii;  // același formular, deschis din tabul Mașina
 const SUMA_GRESITA = "Scrie suma cu cifre, de exemplu 12,99.";
 const camp = (eticheta, name, value, atribute = {}) => {
   const input = el("input", { name, value: value ?? "", autocomplete: "off", ...atribute });
-  return el("label", {}, eticheta, atribute.type === "date" ? campData(input) : input);
+  return el("label", {}, eticheta, atribute.type === "date" ? campData(input) : atribute.type || atribute.inputmode ? input : cuX(input));
 };
 const cuVirgula = suma => suma ? (suma / 100).toFixed(2).replace(".", ",") : "";
 const campSuma = suma => camp("Suma, în euro", "suma", cuVirgula(suma), { inputmode: "decimal", required: "", placeholder: "ex. 12,99" });

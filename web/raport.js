@@ -49,6 +49,15 @@ function leg(continut, actiune, atribute = { class: "leg" }) {
   b.addEventListener("click", actiune);
   return b;
 }
+/** Câmpul de text, cu un X la capăt care îl golește. */
+function cuX(input) {
+  input.placeholder ||= " ";  // X-ul se ascunde din CSS cât timp se vede textul ajutător, deci câmpul e gol
+  return el("span", { class: "scris" }, input, leg(icon("inchide"), () => {
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+  }, { "aria-label": "Golește câmpul", tabindex: "-1" }));
+}
 const ziua = d => new Date(d + "T12:00").toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" });
 const redus = randuri => randuri.reduce((s, p) => s + p.reducere, 0);
 /** „1 bon”, „5 bonuri”, „30 de bonuri” */
@@ -158,7 +167,7 @@ function corectare(produs) {
     return { bon, alege, veche: p.categorie, nume: el("input", { value: produs, maxlength: "120", autocomplete: "off" }), categorie };
   });
   const eroareNume = el("p", { role: "alert" }), salveaza = el("button", {}, "Salvează");
-  const formular = el("form", {}, ...campuri.flatMap(c => [el("label", {}, `Pe bon: ${c.bon}`, c.nume), c.alege]),
+  const formular = el("form", {}, ...campuri.flatMap(c => [el("label", {}, `Pe bon: ${c.bon}`, cuX(c.nume)), c.alege]),
     el("p", { class: "nota" }, "Se aplică și bonurilor viitoare. Lasă numele gol ca să revii la cel de pe bon. Produsele cu același nume se adună împreună."),
     salveaza, eroareNume);
   formular.addEventListener("submit", async e => {
@@ -544,6 +553,7 @@ $("arata-filtre").addEventListener("click", () => {
   $("filtre-panou").hidden = !$("filtre-panou").hidden;
   $("arata-filtre").setAttribute("aria-expanded", String(!$("filtre-panou").hidden));
 });
+$("cauta").prepend(cuX($("cauta").elements.text));
 $("cauta").addEventListener("submit", e => {
   e.preventDefault();
   const text = $("cauta").elements.text.value.trim(), sunt = gasite(date.produse, text).length;

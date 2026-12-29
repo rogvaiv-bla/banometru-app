@@ -42,7 +42,7 @@ function grupeOptiuni(nume, ...inPlus) {
 function alegeCategoria(aleasa, atribute = {}, toate = categorii) {
   const lista = el("select", { class: "lista-categorii", ...atribute });
   const nume = el("input", { maxlength: "40", autocomplete: "off" }), nota = el("p", { class: "nota", role: "status" });
-  const nou = el("div", { class: "categorie-noua", hidden: "" }, el("label", {}, "Numele categoriei noi", nume), leg("Creează", creeaza, {}));
+  const nou = el("div", { class: "categorie-noua", hidden: "" }, el("label", {}, "Numele categoriei noi", cuX(nume)), leg("Creează", creeaza, {}));
   const umple = (unde, valoare) => {
     unde.replaceChildren(...grupeOptiuni([...toate.values()], optiune(CREEAZA, "+ Creează categorie nouă")));
     unde.value = valoare;
@@ -76,6 +76,6 @@ function alegeCategoria(aleasa, atribute = {}, toate = categorii) {
 /** Înainte de salvare: creează categoriile scrise, dar neconfirmate. False dacă una nu are nume. */
 function categoriiGata(formular) {
   const deschise = () => [...formular.querySelectorAll(".categorie-noua:not([hidden])")];
-  deschise().forEach(d => d.querySelector("button").click());
+  deschise().forEach(d => d.querySelector(":scope > button").click());
   return !deschise().length;
 }

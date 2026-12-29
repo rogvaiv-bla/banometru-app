@@ -58,9 +58,11 @@ body > header { display: flex; align-items: center; gap: 12px; min-height: 40px;
 /* Tragerea în jos, pe iPhone */
 #trage { position: fixed; z-index: 1; top: calc(8px + env(safe-area-inset-top)); left: calc(50% - 14px); width: 28px; height: 28px; opacity: 0; pointer-events: none; fill: none; stroke: #e0a11b; } #trage.lucreaza { animation: roata .8s linear infinite; } @keyframes roata { to { transform: rotate(360deg); } }
 
+.scris { position: relative; display: block; } .scris input { padding-right: 40px; } .scris button { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } .scris .ic { width: 16px; height: 16px; } .scris :placeholder-shown + button { display: none; } ::-webkit-search-cancel-button { display: none; }
+
 /* Căutare și filtre */
 .filtre { margin-top: 12px; } .linie { display: flex; gap: 8px; }
-#cauta { flex: 1; position: relative; display: block; } #cauta input { padding-left: 40px; border-color: transparent; } #cauta button { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } #cauta p { margin-top: 8px; }
+#cauta { flex: 1; position: relative; display: block; } #cauta input { padding-left: 40px; border-color: transparent; } #cauta > button { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } #cauta p { margin-top: 8px; }
 #arata-filtre { display: flex; align-items: center; gap: 8px; background: var(--card); } #arata-filtre.active { background: var(--text); color: var(--card); }
 #filtre-panou { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; padding: 16px; background: var(--card); border-radius: 16px; } #reset { align-self: end; }
 .felii { display: flex; gap: 8px; margin: 16px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
@@ -117,6 +119,7 @@ dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button,
 #calendar .linie > button { flex: 1; }
 
 /* Citirea bonurilor */
+.propuneri { display: flex; flex-wrap: wrap; gap: 8px; } .propuneri:not(:empty) { margin-top: 8px; }
 .fisier { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; } .fisier input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .fisier:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 details > .nota + .campuri { margin-top: 12px; } .campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; } .alege-categoria, .categorie-noua { display: grid; gap: 8px; align-content: start; } .alege-categoria .nota:empty { display: none; }
 fieldset { display: grid; gap: 12px; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--linie); min-width: 0; } fieldset > .leg { justify-self: start; min-height: 32px; }
