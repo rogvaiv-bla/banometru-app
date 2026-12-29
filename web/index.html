@@ -58,7 +58,7 @@ body > header { display: flex; align-items: center; gap: 12px; min-height: 40px;
 /* Tragerea în jos, pe iPhone */
 #trage { position: fixed; z-index: 1; top: calc(8px + env(safe-area-inset-top)); left: calc(50% - 14px); width: 28px; height: 28px; opacity: 0; pointer-events: none; fill: none; stroke: #e0a11b; } #trage.lucreaza { animation: roata .8s linear infinite; } @keyframes roata { to { transform: rotate(360deg); } }
 
-.scris { position: relative; display: block; } .scris input { padding-right: 40px; } .scris button { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } .scris .ic { width: 16px; height: 16px; } .scris :placeholder-shown + button { display: none; } ::-webkit-search-cancel-button { display: none; }
+.scris { position: relative; display: block; } .scris input { padding-right: 40px; } .scris button { position: absolute; inset: 0 0 auto auto; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } .scris .ic { width: 20px; height: 20px; padding: 5px; border-radius: 50%; background: color-mix(in srgb, var(--text2) 22%, transparent); stroke-width: 3; } .scris :placeholder-shown + button { display: none; } ::-webkit-search-cancel-button { display: none; }
 
 /* Căutare și filtre */
 .filtre { margin-top: 12px; } .linie { display: flex; gap: 8px; }
@@ -104,7 +104,7 @@ dialog .suma { display: block; font-size: 28px; line-height: 1.2; font-weight: 6
 @keyframes urca { from { opacity: 0; transform: translateY(12px); } } @keyframes apare { from { opacity: 0; transform: translateY(4px); } }
 
 /* Bonul arată ca un bon: hârtie ruptă sus și jos */
-dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button, summary):not(.rand, .leg, .principal, .pericol, .h-rand, form > button:not([type=button])) { background: var(--ridicat); }
+dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button, summary):not(.rand, .leg, .principal, .pericol, .h-rand, .scris > button, form > button:not([type=button])) { background: var(--ridicat); }
 .hartie { padding: 28px 20px; background: light-dark(#fff, #262623); --dinti: 14px;
   mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--dinti) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--dinti) 51% repeat-x; }
 .h-cap { text-align: center; } .h-cap strong { display: block; font-size: 20px; } .h-rand { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; width: 100%; min-height: 40px; padding: 8px 0; border-radius: 0; background: none; font: 14px/20px ui-monospace, Menlo, monospace; text-align: left; } dialog .h-rand { background: none; }
@@ -122,7 +122,7 @@ dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button,
 .propuneri { display: flex; flex-wrap: wrap; gap: 8px; } .propuneri:not(:empty) { margin-top: 8px; }
 .fisier { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; } .fisier input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .fisier:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 details > .nota + .campuri { margin-top: 12px; } .campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; } .alege-categoria, .categorie-noua { display: grid; gap: 8px; align-content: start; } .alege-categoria .nota:empty { display: none; }
-fieldset { display: grid; gap: 12px; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--linie); min-width: 0; } fieldset > .leg { justify-self: start; min-height: 32px; }
+fieldset { display: grid; gap: 12px; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--linie); min-width: 0; } fieldset > .leg { justify-self: start; min-height: 32px; } .campuri + .produse { margin-top: 20px; }
 a { color: inherit; } #login { max-width: 360px; margin-top: 32px; }
 .nelogat :is(#bara, #setari, .filtre, main), body:not(.nelogat) #login, body:not(.cloud) :is(#bara, #jurnal, #cont), body:is([data-pagina=fixe], [data-pagina=masina]) :is(#raport, .filtre), body:not([data-pagina=fixe]) #fixe, body:not([data-pagina=masina]) #masina { display: none; }
 
