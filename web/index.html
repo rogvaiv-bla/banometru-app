@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Banometru</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Banometru">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<script src="tema.js"></script>
+<style>
+/* Fondul e neutru; culoarea înseamnă mereu un magazin. */
+:root { color-scheme: light dark;
+  --fond: light-dark(#f4f3f0, #131312); --card: light-dark(#fff, #1d1d1b); --ridicat: light-dark(#eeede9, #2b2b28);
+  --text: light-dark(#1b1a17, #eeece6); --text2: light-dark(#5f5b53, #a8a49b); --linie: light-dark(rgb(27 26 23 / .1), rgb(238 236 230 / .12)); --accent: light-dark(#257de0, #338ced);
+  --rau: light-dark(#b3261e, #ff8a80); --bine: light-dark(#00703c, #5fd08a); --curba: cubic-bezier(.22, 1, .36, 1);
+  --Lidl: #ffe500; --Leclerc: light-dark(#0b70b5, #2f8fd6); --Auchan: light-dark(#e1001a, #ee3a48); --Truffaut: light-dark(#00853e, #1fa257);
+  --IKEA: repeating-linear-gradient(135deg, #ffdb00 0 5px, #0058a3 5px 8px);
+  --Decathlon: repeating-linear-gradient(45deg, light-dark(#3643ba, #5563e0) 0 5px, #fff 5px 7px); --Amazon: #ff9900;  /* cu dungi: fără ele, Decathlon seamănă cu Leclerc */
+  --m0: light-dark(#00a99d, #00b3a6); --m1: light-dark(#a85a12, #b8702a); --m2: light-dark(#ee7fac, #e24d8b); --m3: light-dark(#6a4ce2, #9887ef);
+  --c-turcoaz: var(--m0); --c-maro: var(--m1); --c-roz: var(--m2); --c-mov: var(--m3); --c-visiniu: light-dark(#8e1f4f, #c4547f); --c-lime: light-dark(#86a300, #a9c72e); --c-bleumarin: light-dark(#24427f, #6f8fd6);
+  --c-albastru: var(--Leclerc); --c-verde: var(--Truffaut); --c-rosu: var(--Auchan); --c-portocaliu: var(--Amazon); --c-galben: var(--Lidl);
+  --p0: light-dark(#e07b00, #f39a3d); --p1: light-dark(#2b66d9, #6b9dff); --p2: var(--m0); }  /* persoanele, la Cheltuieli fixe */
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; } html:has(dialog[open]) { overflow: hidden; }
+body { margin: 0 auto; max-width: 1120px; padding: 16px max(16px, env(safe-area-inset-left), env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)); background: var(--fond); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+h1 { font-size: 24px; line-height: 1.15; font-weight: 600; margin: 0; } h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; } h3 { font-size: 15px; font-weight: 600; margin: 20px 0 4px; }
+h2:focus { outline: none; } p { margin: 0; } .nota { color: var(--text2); font-size: 13px; } section > .nota { margin-bottom: 8px; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Butoane și câmpuri */
+button, summary, .fisier { font: inherit; font-weight: 500; color: var(--text); background: var(--ridicat); border: 0; border-radius: 10px; padding: 8px 14px; min-height: 40px; cursor: pointer;
+  transition: background-color .15s var(--curba), opacity .15s var(--curba), transform .15s var(--curba); }
+button:active { transform: scale(.98); } button:disabled { opacity: .5; cursor: wait; } dialog button, dialog summary { background: var(--ridicat); }
+.principal, form > button:not([type=button]), .fisier { background: var(--text); color: var(--card); }
+.pericol, dialog .pericol { background: none; color: var(--rau); padding-inline: 0; }
+.rotund { display: grid; place-items: center; width: 40px; padding: 0; border-radius: 20px; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--text2); }
+input, select { font: inherit; font-size: 16px; width: 100%; height: 40px; margin: 0; padding: 0 12px; color: var(--text); background: var(--card); border: 1px solid light-dark(#8b867c, #77736a); border-radius: 10px; appearance: none; }
+input::-webkit-date-and-time-value { text-align: left; } ::placeholder { color: var(--text2); opacity: 1; }
+select { padding-right: 32px; background-image: linear-gradient(45deg, #0000 50%, currentColor 50%), linear-gradient(-45deg, #0000 50%, currentColor 50%); background-size: 6px 6px; background-position: right 18px center, right 12px center; background-repeat: no-repeat; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.leg { background: none; border-radius: 4px; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: var(--text2); text-underline-offset: 4px; } dialog .leg { background: none; }
+form { display: grid; gap: 16px; } form > button { justify-self: stretch; }
+form [role=alert]:not(:empty) { padding: 12px; border: 1px solid var(--rau); border-radius: 10px; color: var(--rau); } form [role=alert]:empty, #cauta p:empty { display: none; }
+summary { display: flex; align-items: center; gap: 8px; width: fit-content; } summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); } details[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+details { margin-top: 12px; } details[open] > summary { margin-bottom: 12px; }
+
+/* Capul paginii; pe telefon, taburile și „Adaugă” stau jos, la degetul mare */
+body > header { display: flex; align-items: center; gap: 12px; min-height: 40px; } #titlu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.logo { margin-right: auto; padding: 0; background: none; -webkit-user-select: none; user-select: none; font: 500 25px/1 "Helvetica Neue", system-ui, sans-serif; letter-spacing: -.01em; white-space: nowrap; } .logo svg { width: .8em; height: .8em; margin: 0 .09em; vertical-align: -.13em; fill: none; stroke: #e0a11b; }
+#bara { position: fixed; z-index: 2; inset: auto 0 0; display: flex; align-items: center; gap: 8px; padding: 4px max(12px, env(safe-area-inset-left), env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--linie); }
+#taburi { flex: 1; display: flex; } #taburi button { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 4px 0; background: none; color: var(--text2); font-size: 11px; line-height: 16px; white-space: nowrap; }
+#taburi [aria-current] { color: var(--text); font-weight: 600; } #taburi [aria-current] .ic { stroke-width: 2.25; }
+#scaneaza { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px 0 10px; }
+
+/* Căutare și filtre */
+.filtre { margin-top: 12px; } .linie { display: flex; gap: 8px; }
+#cauta { flex: 1; position: relative; display: block; } #cauta input { padding-left: 40px; border-color: transparent; } #cauta button { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 40px; padding: 0; background: none; color: var(--text2); } #cauta p { margin-top: 8px; }
+#arata-filtre { display: flex; align-items: center; gap: 8px; background: var(--card); } #arata-filtre.active { background: var(--text); color: var(--card); }
+#filtre-panou { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; padding: 16px; background: var(--card); border-radius: 16px; } #reset { align-self: end; }
+.felii { display: flex; gap: 8px; margin: 16px -16px 0; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+.felii + .felii { margin-top: 8px; } .alta-masina { margin-top: 12px; } .paleta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .paleta button { display: flex; align-items: center; gap: 10px; min-height: 48px; text-align: left; } .paleta i { flex: none; width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(128 110 60 / .4); } .paleta [aria-pressed=true] { outline: 2px solid var(--text); } .avans { display: grid; gap: 16px; } form > details { margin: 0; }
+.felii button { flex: none; display: grid; gap: 0; padding: 6px 12px; border-radius: 10px; background: var(--card); text-align: left; font-size: 13px; line-height: 18px; color: var(--text2); font-variant-numeric: tabular-nums; } .felii b { font-weight: 600; color: var(--text); }
+.felii i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.felii [aria-pressed=true] { background: var(--text); color: light-dark(#c9c5bb, #55514a); } .felii [aria-pressed=true] b { color: var(--card); }
+#mesaje:not(:empty) { margin-top: 12px; padding: 12px 16px; background: var(--card); border-radius: 12px; white-space: pre-line; }
+
+/* Cifrele: una mare, restul mici */
+.cifre { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 20px; } .cifre div { display: grid; gap: 2px; } .cifre span { color: var(--text2); font-size: 12px; } .cifre strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cifre .mare { flex-basis: 100%; } .cifre .mare > span { font-size: 14px; } .cifre .mare > strong { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; } .mare .leg { text-decoration: none; }
+
+/* Secțiuni și liste */
+main section { margin-top: 12px; padding: 16px; background: var(--card); border-radius: 14px; } main > .nota { margin-top: 24px; } main > p { margin-top: 24px; }
+.lista { list-style: none; margin: 0; padding: 0; } .lista li + li { border-top: 1px solid var(--linie); }
+.rand { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; align-items: center; width: 100%; min-height: 44px; padding: 7px 0; text-align: left; font-weight: 400; border-radius: 0; color: var(--text); } .rand, dialog .rand { background: none; } .rand:active { transform: none; opacity: .6; }
+.rand > i:first-child { width: 10px; height: 10px; border-radius: 3px; } .rand > span { grid-column: 1 / 3; min-width: 0; overflow-wrap: anywhere; } .rand > i:first-child + span { grid-column: 2; } .rand > b { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rand small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--text2); } .rand > .parte { grid-column: 1 / -1; height: 4px; margin-top: 2px; border-radius: 2px; background: var(--text); min-width: 2px; }
+.rand:has(> .parte) > b { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 10px; }
+.magazin, .rand > i { box-shadow: inset 0 0 0 1px rgb(128 110 60 / .4); }  /* galbenul Lidl abia se vede pe alb */ .rand > .neutru { box-shadow: none; }
+.mai-mult { width: 100%; margin-top: 12px; } .h3 { display: flex; justify-content: space-between; gap: 12px; } .h3 span { font-weight: 400; color: var(--text2); font-variant-numeric: tabular-nums; }
+.comuta { display: flex; gap: 4px; margin: 12px 0 4px; padding: 4px; background: var(--ridicat); border-radius: 12px; } .comuta button { flex: 1; min-height: 36px; padding: 4px 8px; border-radius: 8px; background: none; font-size: 13px; color: var(--text2); } .comuta [aria-pressed=true] { background: var(--card); color: var(--text); }
+.scump { color: var(--rau); } .ieftin, .bine { color: var(--bine); }
+.derulare { overflow-x: auto; } .derulare :is(th, td):first-child { position: sticky; left: 0; min-width: 104px; background: var(--card); overflow-wrap: anywhere; } table { border-collapse: collapse; width: 100%; font-size: 13px; } th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--linie); } th { font-weight: 500; color: var(--text2); } .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+
+/* Graficul pe luni */
+.coloane { display: flex; gap: 8px; height: 220px; margin-top: 12px; overflow-x: auto; }
+button.coloana { flex: 1 0 72px; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 2px; padding: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } button.coloana:active { transform: none; }
+.coloana i { width: min(48px, 60%); } .coloana i:first-of-type { border-radius: 6px 6px 0 0; } .coloana span { align-self: stretch; margin-top: -2px; padding-top: 8px; text-align: center; font-weight: 400; border-top: 1px solid var(--linie); color: var(--text2); }
+.coloana i { transition: transform .18s var(--curba), opacity .18s var(--curba); } .peste i { opacity: .35; } .peste i.activ { opacity: 1; transform: scaleX(1.15); }
+.balon { position: fixed; z-index: 3; pointer-events: none; padding: 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--linie), 0 8px 24px rgb(0 0 0 / .14); font-size: 14px; animation: apare .18s var(--curba); }
+.balon div { display: grid; grid-template-columns: 12px 1fr auto 52px; gap: 10px; align-items: center; margin-top: 4px; color: var(--text2); font-variant-numeric: tabular-nums; } .balon .activ { color: var(--text); font-weight: 600; } .balon div i { height: 12px; border-radius: 3px; } .balon span:nth-of-type(n+2) { text-align: right; }
+
+/* Ferestre: pe telefon urcă de jos */
+dialog { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; background: var(--card); color: var(--text); overscroll-behavior: contain; animation: urca .3s var(--curba); } dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 -16px; padding: 12px 16px; background: inherit; } dialog > header h2 { margin: 0 auto 0 0; overflow-wrap: anywhere; }
+dialog .suma { display: block; font-size: 28px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; } .actiuni { display: grid; gap: 8px; margin-top: 24px; } .actiuni p:empty { display: none; }
+@keyframes urca { from { opacity: 0; transform: translateY(12px); } } @keyframes apare { from { opacity: 0; transform: translateY(4px); } }
+
+/* Bonul arată ca un bon: hârtie ruptă sus și jos */
+dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button, summary):not(.rand, .leg, .principal, .pericol, .h-rand, form > button:not([type=button])) { background: var(--ridicat); }
+.hartie { padding: 28px 20px; background: light-dark(#fff, #262623); --dinti: 14px;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--dinti) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--dinti) 51% repeat-x; }
+.h-cap { text-align: center; } .h-cap strong { display: block; font-size: 20px; } .h-rand { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; width: 100%; min-height: 40px; padding: 8px 0; border-radius: 0; background: none; font: 14px/20px ui-monospace, Menlo, monospace; text-align: left; } dialog .h-rand { background: none; }
+.h-rand span { overflow-wrap: anywhere; } .h-rand small { grid-column: 1; font-size: 13px; color: var(--text2); } .h-rand small:not(.lat) + small { grid-column: 2; text-align: right; } .h-rand .lat { grid-column: 1 / -1; } .h-lista { margin: 16px 0; padding: 8px 0; border-block: 1px dashed var(--text2); } .h-total { display: flex; justify-content: space-between; font: 600 18px ui-monospace, Menlo, monospace; }
+.hartie .cifre { justify-content: space-between; margin: 16px 0; padding: 16px 0; border-block: 1px dashed var(--text2); } .hartie .cifre strong { font-size: 20px; }
+
+/* Calendarul */
+.data { position: relative; display: block; } .data .leg { position: absolute; z-index: 1; inset: 0; display: flex; align-items: center; justify-content: end; padding: 0 12px; border-radius: 10px; color: var(--text2); } .data ::-webkit-calendar-picker-indicator { display: none; }
+.luna { display: grid; grid-template-columns: 40px 1fr 96px 40px; gap: 8px; } .urmatoarea .ic { transform: rotate(180deg); }
+.zile { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 16px 0; text-align: center; } .zile span { font-size: 12px; color: var(--text2); } .zile button { min-height: 44px; padding: 0; font-variant-numeric: tabular-nums; } dialog .zile button { background: none; } .zile button:disabled { opacity: .3; cursor: default; }
+.zile [aria-current] { box-shadow: inset 0 0 0 1.5px var(--text2); } dialog .zile [aria-pressed=true] { background: var(--text); color: var(--card); }
+#calendar .linie > button { flex: 1; }
+
+/* Citirea bonurilor */
+.fisier { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; } .fisier input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .fisier:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+details > .nota + .campuri { margin-top: 12px; } .campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; } .alege-categoria, .categorie-noua { display: grid; gap: 8px; align-content: start; } .alege-categoria .nota:empty { display: none; }
+fieldset { display: grid; gap: 12px; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--linie); min-width: 0; } fieldset > .leg { justify-self: start; min-height: 32px; }
+a { color: inherit; } #login { max-width: 360px; margin-top: 32px; }
+.nelogat :is(#bara, #setari, .filtre, main), body:not(.nelogat) #login, body:not(.cloud) :is(#bara, #jurnal, #cont), body:is([data-pagina=fixe], [data-pagina=masina]) :is(#raport, .filtre), body:not([data-pagina=fixe]) #fixe, body:not([data-pagina=masina]) #masina { display: none; }
+
+@media (max-width: 379px) { #scaneaza { padding: 0 14px; } #scaneaza span { display: none; } }
+@media (hover: hover) { button:hover, summary:hover { opacity: .8; } .rand:hover > span, .h-rand:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--text2); } .rand small { text-decoration: none; display: block; } button.coloana:hover, .rand:hover { opacity: 1; } }
+@media (min-width: 760px) {
+  body { padding: 24px max(32px, env(safe-area-inset-left), env(safe-area-inset-right)) 64px; }
+  #bara { position: static; flex: 1; padding: 0; background: none; border: 0; } #taburi { gap: 4px; } #taburi button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; font-size: 15px; } #taburi [aria-current] { background: var(--card); } #scaneaza { min-height: 40px; }
+  .linie { max-width: 560px; } .felii { margin-inline: 0; padding-inline: 0; } .cifre .mare { flex-basis: auto; margin-right: 24px; } .cifre { align-items: end; gap: 16px 32px; } .cifre .mare > strong { font-size: 40px; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; } main > :not(section), main > .lat { grid-column: 1 / -1; } main section { margin: 0; padding: 20px; } main .cifre { margin-bottom: 8px; } main > .nota { margin-top: 8px; }
+  /* graficul crește cât lista de alături, ca să nu rămână gol sub el; cu lista desfăcută, cardul se oprește */
+  section:has(> .coloane) { display: flex; flex-direction: column; } .coloane { flex: 1 0 220px; max-height: 460px; } section:has(> .coloane + .balon + details:not([open])) { max-height: 620px; }
+  dialog { width: 640px; margin: auto; border-radius: 20px; padding: 0 24px 24px; } #calendar { width: 392px; } dialog > header { margin: 0 -24px; padding: 16px 24px; } .hartie { max-width: 440px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+</style>
+<!-- Pictograme: lucide.dev, licență ISC -->
+<svg hidden>
+  <symbol id="i-cumparaturi" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-fixe" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-masina" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-adauga" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-cauta" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-filtre" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></symbol>
+  <symbol id="i-inchide" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-inapoi" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-setari" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<header>
+  <button id="acasa" class="logo" aria-label="Banometru, pagina principală">ban<svg viewBox="0 0 116 116"><circle cx="58" cy="58" r="45" stroke-width="26"/><path d="M58 58 84 32" stroke-width="15" stroke-linecap="round"/></svg>metru</button>
+  <h1 id="titlu">Cumpărături</h1>
+  <div id="bara">
+    <nav id="taburi" aria-label="Pagini">
+      <button value="raport" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-cumparaturi"/></svg>Cumpărături</button>
+      <button id="tab-fixe" value="fixe"><svg class="ic" aria-hidden="true"><use href="#i-fixe"/></svg>Cheltuieli fixe</button>
+      <button id="tab-masina" value="masina"><svg class="ic" aria-hidden="true"><use href="#i-masina"/></svg>Mașina</button>
+    </nav>
+    <button id="scaneaza" class="principal" aria-label="Adaugă bon sau factură"><svg class="ic" aria-hidden="true"><use href="#i-adauga"/></svg><span>Adaugă</span></button>
+  </div>
+  <button id="lidl" hidden>Descarcă bonurile Lidl noi</button>
+  <button id="setari" class="rotund" aria-label="Setări" title="Setări"><svg class="ic" aria-hidden="true"><use href="#i-setari"/></svg></button>
+</header>
+<div class="filtre">
+  <div class="linie">
+    <form id="cauta" role="search">
+      <input type="search" name="text" enterkeyhint="search" autocomplete="off" required placeholder="Produs sau magazin" aria-label="Caută un produs sau un magazin">
+      <button aria-label="Caută"><svg class="ic" aria-hidden="true"><use href="#i-cauta"/></svg></button>
+      <p role="status"></p>
+    </form>
+    <button id="arata-filtre" aria-expanded="false" aria-controls="filtre-panou"><svg class="ic" aria-hidden="true"><use href="#i-filtre"/></svg><span>Filtre</span></button>
+  </div>
+  <div id="filtre-panou" hidden>
+    <label>De la<input type="date" id="de" data-gol></label>
+    <label>Până la<input type="date" id="pana" data-gol></label>
+    <label>Magazin<select id="magazin"><option value="">Toate</option></select></label>
+    <label>Categorie<select id="categorie"><option value="">Toate</option></select></label>
+    <button id="reset">Șterge filtrele</button>
+  </div>
+</div>
+<div id="mesaje" role="status"></div>
+<form id="login">
+  <label>Email<input type="email" name="email" autocomplete="username" required></label>
+  <label>Parolă<input type="password" name="parola" autocomplete="current-password" required></label>
+  <button>Intră</button>
+</form>
+<main id="raport"><p role="status">Încarc.</p></main>
+<main id="fixe"></main>
+<main id="masina"></main>
+<dialog id="detalii" aria-labelledby="detalii-titlu"></dialog>
+<dialog id="fereastra-setari" aria-labelledby="setari-titlu">
+  <header><h2 id="setari-titlu" tabindex="-1" autofocus>Setări</h2><button id="setari-inchide" class="rotund" aria-label="Închide"><svg class="ic" aria-hidden="true"><use href="#i-inchide"/></svg></button></header>
+  <label>Temă<select id="tema"><option value="">Automată, ca telefonul sau calculatorul</option><option value="light">Albă</option><option value="dark">Neagră</option></select></label>
+  <h3>Export</h3>
+  <p class="nota" style="margin-bottom:12px">Un tabel pentru Excel sau Numbers, cu produsele din filtrele alese acum.</p>
+  <button id="csv">Exportă CSV</button>
+  <div id="jurnal">
+    <h3>Jurnal</h3>
+    <p class="nota" style="margin-bottom:12px">Erorile, citirile, salvările și ștergerile din aplicație. Nu conține cheia Gemini sau pozele.</p>
+    <button id="descarca-jurnalul">Descarcă jurnalul</button>
+    <p role="status"></p>
+  </div>
+  <div id="cont">
+    <h3>Cont</h3>
+    <button id="iesi">Ieși din cont</button>
+  </div>
+</dialog>
+<dialog id="fixa" aria-labelledby="fixa-titlu"></dialog>
+<dialog id="scan" aria-labelledby="scan-titlu"></dialog>
+<dialog id="calendar" aria-labelledby="calendar-titlu"></dialog>
+<script src="config.js"></script>
+<script src="date.js"></script>
+<script src="categorii.js"></script>
+<script src="preturi.js"></script>
+<script src="culori.js"></script>
+<script src="raport.js"></script>
+<script src="scan.js"></script>
+<script src="fixe.js"></script>
+<script src="masina.js"></script>
+<script src="calendar.js"></script>
+</html>

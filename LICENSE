@@ -1,0 +1,108 @@
+Banometru Freeware License
+
+Copyright (c) 2026 r0gva1v. All rights reserved.
+
+"Software" means the applications, source code, database scripts,
+documentation, images and other materials made available by the copyright
+holder in this repository and its releases.
+
+The source code is visible only so that you can install the Software for
+yourself. The Software is not open source.
+
+1. Permission to use
+   You may install and run the Software free of charge, for yourself and the
+   members of your household. For that purpose only, you may:
+   a) keep one unmodified fork or copy of this repository in your own account
+      and update it from this repository;
+   b) enter your own settings and deploy that copy to your own hosting and
+      database accounts;
+   c) make the copies needed for that use and for backup.
+   You may share a link to this repository.
+
+2. Restrictions
+   Except as allowed in section 1, and without prior written permission from
+   the copyright holder, you may not:
+   a) redistribute, republish, re-upload, mirror, sell, rent or sublicense the
+      Software, or offer it to others as a product or service;
+   b) copy the source code, design or texts of the Software, in whole or in
+      part, into another project;
+   c) modify the Software or create derivative works from it;
+   d) decompile, disassemble or reverse engineer the Software;
+   e) remove or change copyright notices, or present the Software as your own;
+   f) use the name or logo of the Software or of the copyright holder in a way
+      that suggests authorship, affiliation or endorsement.
+
+   These restrictions do not limit rights that applicable law does not allow
+   to be excluded, or rights granted to GitHub users by GitHub's Terms of
+   Service.
+
+3. Third-party components
+   Third-party components included in the Software remain under their own
+   licenses, which prevail for those components. Their notices are at the end
+   of this file. Store and brand names belong to their owners, who are not
+   affiliated with the Software.
+
+4. Ownership
+   The Software is licensed, not sold. All rights not expressly granted are
+   reserved.
+
+5. Termination
+   Your permission to use the Software ends if you breach this license. You
+   must then stop using the Software and delete your copies, including forks
+   and deployments.
+
+6. No warranty and limitation of liability
+   To the maximum extent permitted by law, the Software is provided "as is",
+   without warranty of any kind, and the copyright holder is not liable for
+   any damages arising from the Software or its use. Nothing in this license
+   excludes liability or consumer rights that cannot be excluded by law.
+
+
+================================================================================
+Third-party notices
+
+Icons in web/index.html: Lucide (https://lucide.dev), under this license:
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
