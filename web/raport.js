@@ -443,8 +443,9 @@ async function incarca(mesaj = "") {
   iaCategorii(date.produse);
   optiuni($("magazin"), dupaSuma(date.produse).map(([m]) => m).sort((a, b) => a.localeCompare(b, "ro")));
   filtreCategorii();
-  $("mesaje").textContent = [mesaj, ...date.mesaje, date.necitite.length
-    ? `Fișiere încă necitite: ${date.necitite.length}. Rulează /bonuri în Claude Code.` : ""].filter(Boolean).join("\n");
+  const raman = [...date.mesaje, date.necitite.length ? `Fișiere încă necitite: ${date.necitite.length}. Rulează /bonuri în Claude Code.` : ""].filter(Boolean).join("\n");
+  const text = $("mesaje").textContent = [mesaj, raman].filter(Boolean).join("\n");
+  if (mesaj) setTimeout(() => { if ($("mesaje").textContent === text) $("mesaje").textContent = raman; }, 6000);  // o eroare apărută între timp rămâne
   deseneaza();
 }
 
@@ -465,6 +466,59 @@ for (const f of document.querySelectorAll("dialog")) {
     if (!f.querySelector("[data-scris]")) f.close();
     else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) f.animate({ translate: ["0", "0 -6px", "0"] }, 200);  // se vede că apăsarea a fost simțită
   });
+}
+// Tastatura iPhone-ului acoperă fereastra de jos: o ridic deasupra ei și aduc la vedere câmpul în care se scrie.
+const vedere = window.visualViewport;
+let tastatura = 0;
+const laVedere = () => {
+  const c = document.activeElement;
+  if (tastatura > 100 && c.matches("dialog input")) c.scrollIntoView({ block: "center" });
+};
+function asazaFereastra() {
+  const inainte = tastatura, marita = vedere.scale > 1.01;  // mărit cu degetele, nu e tastatura
+  tastatura = marita ? 0 : innerHeight - vedere.height;
+  const stil = document.documentElement.style;
+  stil.setProperty("--jos", `${tastatura > 100 ? Math.max(0, tastatura - vedere.offsetTop) : 0}px`);
+  stil.setProperty("--vazut", tastatura > 100 ? `${vedere.height}px` : "100dvh");
+  if (tastatura > inainte) laVedere();
+}
+vedere?.addEventListener("resize", asazaFereastra);
+vedere?.addEventListener("scroll", asazaFereastra);
+document.addEventListener("focusin", laVedere);
+
+// Aplicația de pe ecranul iPhone-ului nu are reîmprospătare prin tragere, ca Safari; aici o are pe a ei.
+if (navigator.standalone) {
+  const semn = $("trage"), PRAG = 80;
+  let start = null, tras = 0, lucreaza = false;
+  const arata = () => {
+    semn.style.opacity = lucreaza ? 1 : Math.min(1, tras / PRAG);
+    semn.style.rotate = `${Math.min(tras, PRAG) * 3}deg`;
+    semn.classList.toggle("lucreaza", lucreaza);
+  };
+  addEventListener("touchstart", e => {
+    start = !lucreaza && e.touches.length === 1 && scrollY <= 0 && !document.querySelector("dialog[open]") && !document.body.classList.contains("nelogat") ? e.touches[0] : null;
+    tras = 0;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (!start) return;
+    const x = Math.abs(e.touches[0].clientX - start.clientX), y = e.touches[0].clientY - start.clientY;
+    if (e.touches.length > 1 || (!tras && x > y)) start = null;  // derulare în lateral sau în jos
+    tras = start ? Math.max(0, y) : 0;
+    arata();
+  }, { passive: true });
+  addEventListener("touchend", async () => {
+    if (!start) return;
+    start = null;
+    lucreaza = tras >= PRAG;
+    tras = 0;
+    arata();
+    if (!lucreaza) return;
+    $("mesaje").textContent = "";
+    await (laDeschidere[paginaDeschisa()] ?? incarca)();
+    lucreaza = false;
+    arata();
+  });
+  addEventListener("touchcancel", () => { start = null; tras = 0; arata(); });
 }
 $("acasa").addEventListener("click", () => {
   $("taburi").firstElementChild.click();

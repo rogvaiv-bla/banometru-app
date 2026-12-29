@@ -41,6 +41,7 @@ function sumeNoi(vechi, incepe, suma, de_la) {
 
 // Piese folosite și de masina.js
 const laDeschidere = {};  // pagina -> ce se încarcă la deschiderea tabului
+let fixaMasinii;  // același formular, deschis din tabul Mașina
 const SUMA_GRESITA = "Scrie suma cu cifre, de exemplu 12,99.";
 const camp = (eticheta, name, value, atribute = {}) => {
   const input = el("input", { name, value: value ?? "", autocomplete: "off", ...atribute });
@@ -107,24 +108,28 @@ if (sursa.randuri) {
   /** După ordinea alfabetică; cele comune sunt gri. Fără persoane, nicio culoare. */
   const culoarea = p => persoane().length ? `var(--p${persoane().indexOf(p)}, var(--text2))` : undefined;
 
-  function campuri(c) {
+  /** nou: ce e deja completat la una nouă */
+  function campuri(c, nou) {
     const urm = c && urmatoarea(c, azi()), acum = c && sumaLa(c, urm ?? azi());
-    const suma = campSuma(acum);
+    const suma = campSuma(acum ?? nou.suma);
     const deLa = c && alege("Suma nouă se aplică", "de_la", [...[...(urm ? [urm] : []), ...platile(c, azi()).map(p => p.data).filter(d => d !== urm).reverse().slice(0, 12)].filter(d => d !== c.incepe)
       .map(d => [d, `de la plata din ${ziua(d)}`]), [c.incepe, "la toate plățile (cea veche era greșită)"]]);
     if (deLa) {
       deLa.hidden = true;
       suma.addEventListener("input", () => { deLa.hidden = centi(suma.querySelector("input").value) === acum; });
     }
-    const persoana = alege("A cui e", "persoana", [["", "Comună"], ...persoane().map(p => [p, p]), ["+", "Altă persoană"]], c ? aCui(c) : doar);
+    const persoana = alege("A cui e", "persoana", [["", "Comună"], ...persoane().map(p => [p, p]), ["+", "Altă persoană"]], c ? aCui(c) : nou.fel ? "" : doar);
     const alta = camp("Numele persoanei", "alta", "", { maxlength: "40" });
     alta.hidden = true;
-    persoana.addEventListener("change", e => { alta.hidden = e.target.value !== "+"; });
-    const fel = alegeFelul(felurile(FELURI, cheltuieli), c?.fel ?? FELURI[0]), masina = alegeMasina(masini, c ? c.masina_id : masini[0]?.id);
+    persoana.addEventListener("change", e => {
+      alta.hidden = e.target.value !== "+";
+      if (!alta.hidden) alta.querySelector("input").focus();
+    });
+    const fel = alegeFelul(felurile(FELURI, cheltuieli), c?.fel ?? nou.fel ?? FELURI[0]), masina = alegeMasina(masini, c ? c.masina_id : "masina_id" in nou ? nou.masina_id : masini[0]?.id);
     const arataMasina = () => { masina.hidden = !masini.length || fel.querySelector("select").value !== MASINA; };
     fel.addEventListener("input", arataMasina);
     arataMasina();
-    const incepe = camp("Prima plată", "incepe", c?.incepe ?? "", { type: "date" });
+    const incepe = camp("Prima plată", "incepe", c?.incepe ?? nou.incepe ?? "", { type: "date" });
     const avans = el("details", c?.avans ? { open: "" } : {}, el("summary", {}, "La început am plătit altă sumă"), el("div", { class: "avans" },
       el("p", { class: "nota" }, "De exemplu două luni în avans, chirie cu garanție și taxe sau cartela de telefon. Scrie tot ce ai plătit atunci. Mai sus, la „Prima plată normală”, pune ziua din care plătești suma obișnuită."),
       camp("Suma plătită la început, în euro", "avans", cuVirgula(c?.avans), { inputmode: "decimal", placeholder: "ex. 1850" }),
@@ -133,7 +138,7 @@ if (sursa.randuri) {
     const numeste = () => { incepe.firstChild.textContent = avans.open ? "Prima plată normală" : "Prima plată"; };
     avans.addEventListener("toggle", numeste);
     numeste();
-    return { acum, campuri: [camp("Nume", "nume", c?.nume ?? "", { maxlength: "80", required: "", placeholder: "ex. Chirie, EDF, Netflix" }),
+    return { acum, campuri: [camp("Nume", "nume", c?.nume ?? nou.nume ?? "", { maxlength: "80", required: "", placeholder: "ex. Chirie, EDF, Netflix" }),
       persoana, alta, fel, masina, suma, ...(deLa ? [deLa] : []),
       camp("Primești înapoi, în % (gol, dacă nimic)", "rambursat", c?.rambursat ?? "", { inputmode: "numeric", maxlength: "3", placeholder: "ex. 50, de la angajator" }),
       alege("Cât de des", "luni", [[1, "În fiecare lună"], [2, "La 2 luni"], [3, "La 3 luni"], [6, "La 6 luni"], [12, "O dată pe an"]], c?.luni),
@@ -141,9 +146,9 @@ if (sursa.randuri) {
       camp("Ultima plată (gol, dacă nu s-a încheiat)", "termina", c?.termina ?? "", { type: "date", "data-gol": "" })] };
   }
 
-  function editeaza(c) {
-    const { acum, campuri: randuri } = campuri(c);
-    deschideFormular({ unde: "fixe", c, titlu: c ? c.nume : "Adaugă o cheltuială fixă", ce: "Cheltuială fixă", numit: r => r.nume, campuri: randuri,
+  function editeaza(c, nou = {}, gata = arataFixe) {
+    const { acum, campuri: randuri } = campuri(c, nou);
+    deschideFormular({ unde: "fixe", c, titlu: c?.nume ?? nou.nume ?? "Adaugă o cheltuială fixă", ce: "Cheltuială fixă", numit: r => r.nume, campuri: randuri,
       citeste(v) {
         const suma = centi(v("suma")), incepe = v("incepe"), termina = v("termina") || null, nume = v("nume").replace(/\s+/g, " ");
         const scrisa = v("alta").replace(/\s+/g, " "), persoana = v("persoana") !== "+" ? v("persoana") : persoane().find(p => simplu(p) === simplu(scrisa)) ?? scrisa;
@@ -171,8 +176,12 @@ if (sursa.randuri) {
       },
       intrebare: c && `Ștergi „${c.nume}”? Dispare și din lunile trecute. Dacă doar ai renunțat la ea, completează ultima plată.`,
       jos: c?.sume.length > 1 ? [el("h3", {}, "Cum s-a schimbat suma"), tabel(["De la", "Suma"], c.sume.toReversed().map(s => [ziua(s.de_la), euro(s.suma)]), [1])] : [],
-      gata: arataFixe });
+      gata });
   }
+  fixaMasinii = (c, nou, toate, aleMele, gata) => {
+    [cheltuieli, masini] = [toate, aleMele];
+    editeaza(c, nou, gata);
+  };
 
   function deseneazaFixe() {
     const acum = azi(), lunaAsta = acum.slice(0, 7), sfarsit = `${lunaAsta}-31`;
