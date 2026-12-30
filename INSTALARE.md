@@ -151,5 +151,5 @@ Jos trebuie să apară emailul tău. Dacă scrie **No rows returned**, emailul e
 
 ## 10. Copii de rezervă și ștergere
 
-- Planul gratuit Supabase nu are copii de rezervă automate. Din când în când, deschide **Setări** și apasă **Exportă CSV**. Fișierul conține cumpărăturile, nu și cheltuielile fixe sau mașina.
+- Planul gratuit Supabase nu are copii de rezervă automate. Din când în când, deschide **Setări** și apasă **Descarcă o copie**. Fișierul conține cumpărăturile, cheltuielile fixe și mașina, deci păstrează-l într-un loc sigur.
 - Ca să renunți, șterge proiectul din Supabase, proiectul din Vercel și copia din GitHub. Ștergerea din Supabase e definitivă.

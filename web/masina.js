@@ -75,10 +75,13 @@ if (sursa.randuri) {
     const nota = el("p", { class: "nota" }, "Asigurarea se adaugă o singură dată, cu prima plată, iar următoarele apar singure la data lor. La fel și rata, adăugată la Cheltuieli fixe cu categoria „Mașină”. Sumele de aici nu intră în totalul de la Cumpărături.");
     const lista = sectiune("Mașinile tale", masini.length ? "Apasă pe o mașină ca să îi schimbi numele sau înmatricularea." : "", listaDe(masini.map(m => ({ titlu: m.nume, sub: m.numar ?? "",
       val: euro(sumaPlati(toate.filter(p => aCui(p) === m.id))), apasa: () => editeazaMasina(m) }))), leg("Adaugă o mașină", () => editeazaMasina(), { class: "alta-masina" }));
-    const repetate = ale => ale.length ? [sectiune("Plăți care se repetă", "Apasă pe un rând ca să schimbi suma, să o închei sau să o ștergi.", listaDe(ale.map(f => {
+    const repetate = toate => {
+      const ale = toate.filter(f => !oSinguraData(f) || urmatoarea(f, acum));  // cele plătite o dată sunt deja în listă
+      return ale.length ? [sectiune(DIN_FIXE, "Apasă pe un rând ca să schimbi suma, să o închei sau să o ștergi.", listaDe(ale.map(f => {
       const urm = urmatoarea(f, acum);
-      return { titlu: f.nume, sub: [masini.length > 1 && numele(aCui(f)), urm ? `următoarea: ${zi(urm)}` : "încheiată"].filter(Boolean).join(" · "), val: euro(net(f, sumaLa(f, urm ?? f.termina))), subVal: PERIOADE.get(f.luni), apasa: () => editeazaFixa(f, {}) };
-    })))] : [];
+      return { titlu: f.nume, sub: [masini.length > 1 && numele(aCui(f)), candE(f, urm)].filter(Boolean).join(" · "), val: euro(net(f, sumaLa(f, urm ?? f.termina))), subVal: perioada(f), apasa: () => editeazaFixa(f, {}) };
+      })))] : [];
+    };
     if (!toate.length) return pagina.replaceChildren(el("p", {}, masini.length ? "Nicio cheltuială încă. Apasă „Adaugă” după prima alimentare sau parcare." : "Adaugă întâi mașina, apoi cheltuielile cu ea."), ...repetate(fixe), lista, nota);
     const grupe = [...masini.map(m => m.id), ...(toate.some(p => aCui(p) === null) ? [null] : [])];
     if (!grupe.includes(care)) care = undefined;

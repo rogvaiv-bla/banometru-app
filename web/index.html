@@ -41,7 +41,7 @@ input::-webkit-date-and-time-value { text-align: left; } ::placeholder { color: 
 select { padding-right: 32px; background-image: linear-gradient(45deg, #0000 50%, currentColor 50%), linear-gradient(-45deg, #0000 50%, currentColor 50%); background-size: 6px 6px; background-position: right 18px center, right 12px center; background-repeat: no-repeat; }
 :focus-visible, :is(input, select):focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .leg { background: none; border-radius: 4px; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: var(--text2); text-underline-offset: 4px; } dialog .leg { background: none; }
-form { display: grid; gap: 16px; } form > button { justify-self: stretch; }
+form { display: grid; gap: 16px; } form > button { justify-self: stretch; } form > button:not([type=button]):has(+ button:not([type=button], [hidden])) { order: 1; background: var(--ridicat); color: var(--text); }  /* „Îmbină cu plata” trece înaintea lui „Salvează bonul” */
 form [role=alert]:not(:empty) { padding: 12px; border: 1px solid var(--rau); border-radius: 10px; color: var(--rau); } form [role=alert]:empty, #cauta p:empty { display: none; }
 summary { display: flex; align-items: center; gap: 8px; width: fit-content; } summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); } details[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
@@ -124,7 +124,7 @@ dialog:has(.hartie) { background: var(--fond); } dialog:has(.hartie) :is(button,
 details > .nota + .campuri { margin-top: 12px; } .campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; } .alege-categoria, .categorie-noua { display: grid; gap: 8px; align-content: start; } .alege-categoria .nota:empty { display: none; }
 fieldset { display: grid; gap: 12px; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--linie); min-width: 0; } fieldset > .leg { justify-self: start; min-height: 32px; } .campuri + .produse { margin-top: 20px; }
 a { color: inherit; } #login { max-width: 360px; margin-top: 32px; }
-.nelogat :is(#bara, #setari, .filtre, main), body:not(.nelogat) #login, body:not(.cloud) :is(#bara, #jurnal, #cont), body:is([data-pagina=fixe], [data-pagina=masina]) :is(#raport, .filtre), body:not([data-pagina=fixe]) #fixe, body:not([data-pagina=masina]) #masina { display: none; }
+.nelogat :is(#bara, #setari, .filtre, main), body:not(.nelogat) #login, body:not(.cloud) :is(#bara, #copie, #jurnal, #cont), body:is([data-pagina=fixe], [data-pagina=masina]) :is(#raport, .filtre), body:not([data-pagina=fixe]) #fixe, body:not([data-pagina=masina]) #masina { display: none; }
 
 @media (max-width: 379px) { #scaneaza { padding: 0 14px; } #scaneaza span { display: none; } }
 @media (hover: hover) { button:hover, summary:hover { opacity: .8; } .rand:hover > span, .h-rand:hover span:first-child { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--text2); } .rand small { text-decoration: none; display: block; } button.coloana:hover, .rand:hover { opacity: 1; } }
@@ -200,6 +200,12 @@ a { color: inherit; } #login { max-width: 360px; margin-top: 32px; }
   <h3>Export</h3>
   <p class="nota" style="margin-bottom:12px">Un tabel pentru Excel sau Numbers, cu produsele din filtrele alese acum.</p>
   <button id="csv">Exportă CSV</button>
+  <div id="copie">
+    <h3>Copie de siguranță</h3>
+    <p class="nota" style="margin-bottom:12px">Tot ce ai în aplicație: cumpărături, cheltuieli fixe și mașina, într-un singur fișier. Păstrează-l într-un loc sigur, fiindcă are toate cheltuielile tale.</p>
+    <button id="descarca-copia">Descarcă o copie</button>
+    <p role="status"></p>
+  </div>
   <div id="jurnal">
     <h3>Jurnal</h3>
     <p class="nota" style="margin-bottom:12px">Erorile, citirile, salvările și ștergerile din aplicație. Nu conține cheia Gemini sau pozele.</p>

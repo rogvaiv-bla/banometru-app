@@ -548,6 +548,13 @@ $("descarca-jurnalul").addEventListener("click", async () => {
     if (randuri.length) descarca("jurnal.txt", "text/plain", randuri.map(r => `${r.creat} ${r.fel}: ${r.mesaj}`).join("\n"));
   } catch (e) { stare.textContent = e.message; }
 });
+$("descarca-copia").addEventListener("click", async () => {
+  const stare = $("copie").querySelector("[role=status]");
+  try {
+    descarca(`banometru-${azi()}.json`, "application/json", JSON.stringify(await sursa.copie(), null, 1));
+    stare.textContent = "";
+  } catch (e) { stare.textContent = e.message; }
+});
 FILTRE.forEach(f => $(f).addEventListener("change", deseneaza));
 $("arata-filtre").addEventListener("click", () => {
   $("filtre-panou").hidden = !$("filtre-panou").hidden;

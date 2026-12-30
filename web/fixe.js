@@ -6,6 +6,11 @@ const FELURI = ["Chirie", "Utilități", "Telefon și internet", "Abonamente", "
 const felurile = (stiute, cheltuieli) => [...new Set([...stiute, ...cheltuieli.map(c => c.fel)])];
 const alegeFelul = (feluri, ales) => alegeCategoria(ales, { name: "fel" }, new Map(feluri.map(f => [simplu(f), f])));
 const PERIOADE = new Map([[1, "pe lună"], [2, "la 2 luni"], [3, "la 3 luni"], [6, "la 6 luni"], [12, "pe an"]]);
+/** O taxă plătită o dată: prima plată e și ultima. Nu intră în medie. */
+const oSinguraData = c => c.termina === c.incepe;
+const perioada = c => oSinguraData(c) ? "o singură dată" : PERIOADE.get(c.luni);
+/** urm: plata următoare, null dacă nu mai e niciuna */
+const candE = (c, urm) => oSinguraData(c) ? `${urm ? "de plătit pe" : "plătită pe"} ${zi(c.incepe)}` : urm ? `următoarea: ${zi(urm)}` : `ultima plată: ${zi(platile(c, c.termina).at(-1).data)}`;
 
 /** A k-a plată, socotită mereu de la prima: 31 ian., 28 feb., 31 mar. */
 function dataPlatii(c, k) {
@@ -18,6 +23,8 @@ const anBun = data => /^20\d\d-/.test(data);
 const sumaLa = (c, data) => (c.sume.findLast(s => s.de_la <= data) ?? c.sume[0]).suma;
 /** Ce rămâne de plătit din prețul întreg, după partea primită înapoi (ex. abonamentul de transport, 50% de la angajator). */
 const net = (c, suma) => suma - Math.round(suma * (c.rambursat ?? 0) / 100);
+/** Cât vine pe lună din cele active, fiecare cu plata ei următoare. Ce se plătește o singură dată nu intră. */
+const mediaPeLuna = lista => lista.filter(x => !oSinguraData(x.c)).reduce((s, { c, urm }) => s + net(c, sumaLa(c, urm)) / c.luni, 0);
 /** Plățile făcute până la o zi, cu suma de atunci, fără partea primită înapoi. */
 function platile(c, pana) {
   const plati = [];
@@ -113,11 +120,11 @@ if (sursa.randuri) {
     const urm = c && urmatoarea(c, azi()), acum = c && sumaLa(c, urm ?? azi());
     const suma = campSuma(acum ?? nou.suma);
     const deLa = c && alege("Suma nouă se aplică", "de_la", [...[...(urm ? [urm] : []), ...platile(c, azi()).map(p => p.data).filter(d => d !== urm).reverse().slice(0, 12)].filter(d => d !== c.incepe)
-      .map(d => [d, `de la plata din ${ziua(d)}`]), [c.incepe, "la toate plățile (cea veche era greșită)"]]);
-    if (deLa) {
-      deLa.hidden = true;
-      suma.addEventListener("input", () => { deLa.hidden = centi(suma.querySelector("input").value) === acum; });
-    }
+      .map(d => [d, `de la plata din ${ziua(d)}`]), ["", "la toate plățile (cea veche era greșită)"]]);
+    const des = alege("Cât de des", "luni", [[1, "În fiecare lună"], [2, "La 2 luni"], [3, "La 3 luni"], [6, "La 6 luni"], [12, "O dată pe an"], [0, "O singură plată"]], c && (oSinguraData(c) ? 0 : c.luni));
+    const odata = () => des.querySelector("select").value === "0";
+    const arataDeLa = () => { if (deLa) deLa.hidden = odata() || centi(suma.querySelector("input").value) === acum; };
+    suma.addEventListener("input", arataDeLa);
     const persoana = alege("A cui e", "persoana", [["", "Comună"], ...persoane().map(p => [p, p]), ["+", "Altă persoană"]], c ? aCui(c) : nou.fel ? "" : doar);
     const alta = camp("Numele persoanei", "alta", "", { maxlength: "40" });
     alta.hidden = true;
@@ -135,46 +142,53 @@ if (sursa.randuri) {
       camp("Suma plătită la început, în euro", "avans", cuVirgula(c?.avans), { inputmode: "decimal", placeholder: "ex. 1850" }),
       camp("Când ai plătit-o", "avans_data", c?.avans_data ?? "", { type: "date", "data-gol": "" }),
       camp("Detalii (opțional)", "avans_detalii", c?.avans_detalii ?? "", { maxlength: "80", placeholder: "ex. chirie, garanție, taxe" })));
-    const numeste = () => { incepe.firstChild.textContent = avans.open ? "Prima plată normală" : "Prima plată"; };
-    avans.addEventListener("toggle", numeste);
-    numeste();
+    const termina = camp("Ultima plată (gol, dacă nu s-a încheiat)", "termina", c && !oSinguraData(c) ? c.termina ?? "" : "", { type: "date", "data-gol": "" });
+    const potriveste = () => {
+      avans.hidden = termina.hidden = odata();
+      incepe.firstChild.textContent = odata() ? "Data plății" : avans.open ? "Prima plată normală" : "Prima plată";
+      arataDeLa();
+    };
+    avans.addEventListener("toggle", potriveste);
+    des.addEventListener("change", potriveste);
+    potriveste();
     return { acum, campuri: [camp("Nume", "nume", c?.nume ?? nou.nume ?? "", { maxlength: "80", required: "", placeholder: "ex. Chirie, EDF, Netflix" }),
       persoana, alta, fel, masina, suma, ...(deLa ? [deLa] : []),
       camp("Primești înapoi, în % (gol, dacă nimic)", "rambursat", c?.rambursat ?? "", { inputmode: "numeric", maxlength: "3", placeholder: "ex. 50, de la angajator" }),
-      alege("Cât de des", "luni", [[1, "În fiecare lună"], [2, "La 2 luni"], [3, "La 3 luni"], [6, "La 6 luni"], [12, "O dată pe an"]], c?.luni),
-      incepe, avans,
-      camp("Ultima plată (gol, dacă nu s-a încheiat)", "termina", c?.termina ?? "", { type: "date", "data-gol": "" })] };
+      des, incepe, avans, termina] };
   }
 
   function editeaza(c, nou = {}, gata = arataFixe) {
     const { acum, campuri: randuri } = campuri(c, nou);
     deschideFormular({ unde: "fixe", c, titlu: c?.nume ?? nou.nume ?? "Adaugă o cheltuială fixă", ce: "Cheltuială fixă", numit: r => r.nume, campuri: randuri,
       citeste(v) {
-        const suma = centi(v("suma")), incepe = v("incepe"), termina = v("termina") || null, nume = v("nume").replace(/\s+/g, " ");
+        const suma = centi(v("suma")), incepe = v("incepe"), odata = v("luni") === "0", termina = odata ? incepe : v("termina") || null, nume = v("nume").replace(/\s+/g, " ");
         const scrisa = v("alta").replace(/\s+/g, " "), persoana = v("persoana") !== "+" ? v("persoana") : persoane().find(p => simplu(p) === simplu(scrisa)) ?? scrisa;
         if (!nume) return "Scrie un nume.";
         if (v("persoana") === "+" && !persoana) return "Scrie numele persoanei.";
         const rambursat = Number(v("rambursat").replace("%", "")) || null;
         if (!(suma > 0)) return SUMA_GRESITA;
         if (!/^\d{0,3}\s*%?$/.test(v("rambursat")) || rambursat > 100) return "Procentul primit înapoi e un număr de la 1 la 100, de exemplu 50.";
-        if (!incepe) return "Alege data primei plăți.";
-        if (!anBun(incepe)) return "Verifică anul primei plăți.";
+        if (!incepe) return odata ? "Alege data plății." : "Alege data primei plăți.";
+        if (!anBun(incepe)) return odata ? "Verifică anul plății." : "Verifică anul primei plăți.";
         if (termina && !anBun(termina)) return "Verifică anul ultimei plăți.";
         if (termina && termina < incepe) return "Ultima plată e înaintea primei.";
-        const avans = centi(v("avans")), avans_data = v("avans_data") || null, avans_detalii = v("avans_detalii").replace(/\s+/g, " ") || null;
-        if ((v("avans") || avans_data || avans_detalii) && !(avans > 0)) return "Scrie și suma plătită la început, de exemplu 1850, sau golește câmpurile ei.";
+        const deLaInceput = n => odata ? "" : v(n);  // câmpurile sunt ascunse la o singură plată
+        const avans = centi(deLaInceput("avans")), avans_data = deLaInceput("avans_data") || null, avans_detalii = deLaInceput("avans_detalii").replace(/\s+/g, " ") || null;
+        if ((deLaInceput("avans") || avans_data || avans_detalii) && !(avans > 0)) return "Scrie și suma plătită la început, de exemplu 1850, sau golește câmpurile ei.";
         if (avans && !avans_data) return "Alege când ai plătit suma de la început.";
         if (avans && !anBun(avans_data)) return "Verifică anul plății de la început.";
         if (avans && avans_data > incepe) return "Plata de la început nu poate fi după prima plată normală.";
-        if (!c && cheltuieli.some(x => simplu(x.nume) === simplu(nume) && aCui(x) === persoana && urmatoarea(x, azi())) && !confirm(`Ai deja „${nume}”. O adaugi încă o dată?`)) return null;
+        if (!c && cheltuieli.some(x => simplu(x.nume) === simplu(nume) && aCui(x) === persoana && (x.incepe === incepe || urmatoarea(x, azi()))) && !confirm(`Ai deja „${nume}”. O adaugi încă o dată?`)) return null;
+        if (c && odata && !oSinguraData(c) && (c.avans || c.sume.length > 1 || platile(c, azi()).length > 1)
+          && !confirm(`„${c.nume}” rămâne cu o singură plată, din ${ziua(incepe)}. Celelalte plăți și sumele vechi se șterg. Dacă doar s-a încheiat, renunță și completează „Ultima plată”. Continui?`)) return null;
         if (persoana !== doar) doar = undefined;  // altfel cea nouă n-ar apărea în listă
-        return { nume, fel: v("fel"), luni: Number(v("luni")), incepe, termina,
+        return { nume, fel: v("fel"), luni: Number(v("luni")) || 1, incepe, termina,
           // trimise doar dacă sunt folosite: restul merge și înainte de coloanele noi
           ...((persoana || c?.persoana) && { persoana: persoana || null }), ...((rambursat || c?.rambursat) && { rambursat }), ...((avans || c?.avans) && { avans, avans_data, avans_detalii }),
           ...(masini.length && { masina_id: v("fel") === MASINA && Number(v("masina_id")) || null }),
-          sume: c ? sumeNoi(c, incepe, suma, suma === acum ? null : v("de_la")) : [{ de_la: incepe, suma }] };
+          sume: c && !odata ? sumeNoi(c, incepe, suma, suma === acum ? null : v("de_la")) : [{ de_la: incepe, suma }] };
       },
-      intrebare: c && `Ștergi „${c.nume}”? Dispare și din lunile trecute. Dacă doar ai renunțat la ea, completează ultima plată.`,
+      intrebare: c && `Ștergi „${c.nume}”? Dispare și din lunile trecute.${oSinguraData(c) ? "" : " Dacă doar ai renunțat la ea, completează ultima plată."}`,
       jos: c?.sume.length > 1 ? [el("h3", {}, "Cum s-a schimbat suma"), tabel(["De la", "Suma"], c.sume.toReversed().map(s => [ziua(s.de_la), euro(s.suma)]), [1])] : [],
       gata });
   }
@@ -189,24 +203,23 @@ if (sursa.randuri) {
     const alese = cheltuieli.filter(c => doar === undefined || aCui(c) === doar), cineva = doar === undefined ? "" : ` · ${numele(doar)}`;
     const toateActive = cheltuieli.map(c => ({ c, urm: urmatoarea(c, acum) })).filter(x => x.urm);
     const active = toateActive.filter(x => alese.includes(x.c)), incheiate = alese.filter(c => !urmatoarea(c, acum));
-    const peLuna = lista => lista.reduce((s, { c, urm }) => s + net(c, sumaLa(c, urm)) / c.luni, 0);
     const rand = (c, suma, cand) => ({ titlu: c.nume, culoare: culoarea(aCui(c)), sub: [c.persoana && doar === undefined ? `${c.persoana} · ` : "", cand, ...(c.rambursat ? [el("span", { style: "display:block" }, `din ${euro(suma)}, ${c.rambursat}% înapoi`)] : []),
       ...(c.avans ? [el("span", { style: "display:block" }, `la început: ${euro(c.avans)}, ${zi(c.avans_data)}${c.avans_detalii ? ` (${c.avans_detalii})` : ""}`)] : [])],
-      val: euro(net(c, suma)), subVal: PERIOADE.get(c.luni), apasa: () => editeaza(c) });
+      val: euro(net(c, suma)), subVal: perioada(c), apasa: () => editeaza(c) });
     const plati = alese.flatMap(c => toatePlatile(c, sfarsit).map(p => ({ ...p, fel: c.fel, luna: p.data.slice(0, 7) })));
-    const felie = (p, text) => ({ text, culoare: p === undefined ? undefined : culoarea(p), suma: peLuna(toateActive.filter(x => p === undefined || aCui(x.c) === p)), ales: p === doar, apasa: () => { doar = p; deseneazaFixe(); } });
+    const felie = (p, text) => ({ text, culoare: p === undefined ? undefined : culoarea(p), suma: mediaPeLuna(toateActive.filter(x => p === undefined || aCui(x.c) === p)), ales: p === doar, apasa: () => { doar = p; deseneazaFixe(); } });
     const cine = persoane();
     pagina.replaceChildren(
       ...(cine.length ? [felii([felie(undefined, "Toate"), ...cine.map(p => felie(p, p)), ...(cheltuieli.some(c => !aCui(c)) ? [felie("", "Comune")] : [])])] : []),
-      el("div", { class: "cifre" }, cifra(`Pe lună, în medie${cineva}`, euro(peLuna(active)), true), cifra("Pe an", euro(peLuna(active) * 12)), cifra("Luna aceasta", euro(sumaPlati(plati.filter(p => p.luna === lunaAsta))))),
+      el("div", { class: "cifre" }, cifra(`Pe lună, în medie${cineva}`, euro(mediaPeLuna(active)), true), cifra("Pe an", euro(mediaPeLuna(active) * 12)), cifra("Luna aceasta", euro(sumaPlati(plati.filter(p => p.luna === lunaAsta))))),
       sectiune("Ce plătești", cheltuieli.length ? "Apasă pe un rând ca să schimbi suma, să o închei sau să o ștergi." : "", ...(active.length ? felurile(FELURI, cheltuieli).flatMap(f => {
         const ale = active.filter(x => x.c.fel === f).sort((a, b) => a.urm.localeCompare(b.urm));
-        return ale.length ? [el("h3", { class: "h3" }, f, el("span", {}, `${euro(peLuna(ale))} pe lună`)), listaDe(ale.map(({ c, urm }) => rand(c, sumaLa(c, urm), `următoarea: ${zi(urm)}`)))] : [];
-      }) : [el("p", { class: "nota" }, "Nimic adăugat încă. Apasă „Adaugă” și începe cu chiria sau cu un abonament.")]),
-      ...(incheiate.length ? [el("details", {}, el("summary", {}, `Încheiate (${incheiate.length})`),
-        listaDe(incheiate.map(c => rand(c, sumaLa(c, c.termina), `ultima plată: ${zi(platile(c, c.termina).at(-1).data)}`))))] : [])),
+        return ale.length ? [el("h3", { class: "h3" }, f, ...(mediaPeLuna(ale) ? [el("span", {}, `${euro(mediaPeLuna(ale))} pe lună`)] : [])), listaDe(ale.map(({ c, urm }) => rand(c, sumaLa(c, urm), candE(c, urm))))] : [];
+      }) : [el("p", { class: "nota" }, incheiate.length ? "Nimic de plătit de acum înainte." : "Nimic adăugat încă. Apasă „Adaugă” și începe cu chiria sau cu un abonament.")]),
+      ...(incheiate.length ? [el("details", {}, el("summary", {}, `Încheiate sau plătite (${incheiate.length})`),
+        listaDe(incheiate.map(c => rand(c, sumaLa(c, c.termina), candE(c, null)))))] : [])),
       ...(plati.length ? [sectiune("Pe luni", "Luna aceasta are și plățile care urmează.", listaPeLuni(plati, felurile(FELURI, cheltuieli)))] : []),
-      el("p", { class: "nota" }, "Ce plătești mai rar e împărțit pe luni, iar partea primită înapoi e deja scăzută. Plata diferită de la început intră doar în luna ei, nu și în medie. Sumele de aici nu intră în totalul de la Cumpărături."));
+      el("p", { class: "nota" }, "Ce plătești mai rar e împărțit pe luni, iar partea primită înapoi e deja scăzută. Plata făcută o singură dată și cea diferită de la început intră doar în luna lor, nu și în medie. Sumele de aici nu intră în totalul de la Cumpărături."));
   }
 
   const arataFixe = laDeschidere.fixe = () => incarcaPagina(pagina, "cheltuieli fixe", async () => {

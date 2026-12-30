@@ -73,16 +73,19 @@ async function primulCareMerge(modele, incearca, pauza) {
   throw Error(["Gemini nu poate citi bonul acum. Încearcă din nou mai târziu.", ...[...refuzuri].map(([m, r]) => `${m}: ${r}`)].join("\n"));
 }
 const trecator = mesaj => Object.assign(Error(mesaj), { trecator: true });
-/** „E.LECLERC Drive” -> „Leclerc”, dacă îl cunoaștem deja; altfel numele de pe bon. */
-function numeMagazin(text, cunoscute) {
-  const nume = (text ?? "").trim().replace(/\s+/g, " ");
-  return cunoscute.find(m => ` ${simplu(nume)} `.includes(` ${simplu(m)} `)) ?? nume;
+// Cuvinte care spun doar ce fel de magazin e, nu altă firmă.
+const FORMATE = ["e", "drive", "express", "market", "city", "contact", "proxi", "super", "hyper", "supermarche", "hypermarche", "marketplace", "france", "fr", "com"];
+/** „E.LECLERC Drive” -> „Leclerc”, dacă îl cunoaștem deja; „La Poste Mobile” nu e „La Poste”. lanturi: cele la care orice cuvânt în plus (orașul de pe bon) e ignorat. */
+function numeMagazin(text, cunoscute, lanturi = []) {
+  const nume = (text ?? "").trim().replace(/\s+/g, " "), scris = ` ${simplu(nume)} `;
+  return cunoscute.find(m => simplu(m) === simplu(nume))
+    ?? cunoscute.find(m => scris.includes(` ${simplu(m)} `) && (lanturi.includes(m) || scris.replace(` ${simplu(m)} `, " ").trim().split(" ").every(c => FORMATE.includes(c)))) ?? nume;
 }
-/** Cel mult 5 magazine în care un cuvânt începe cu ce s-a scris; întâi cele care încep chiar ele așa. */
+/** Cel mult 5 magazine în care un cuvânt începe cu ce s-a scris sau al căror nume e deja scris întreg; întâi cele care încep chiar ele așa. */
 function propuse(text, cunoscute) {
   const t = simplu(text), incepe = m => simplu(m).startsWith(t);
   if (!t || cunoscute.some(m => simplu(m) === t)) return [];
-  return cunoscute.filter(m => ` ${simplu(m)}`.includes(` ${t}`)).sort((a, b) => incepe(b) - incepe(a)).slice(0, 5);
+  return cunoscute.filter(m => ` ${simplu(m)}`.includes(` ${t}`) || ` ${t} `.includes(` ${simplu(m)} `)).sort((a, b) => incepe(b) - incepe(a)).slice(0, 5);
 }
 /** Ca pe bon: bucățile se adună, iar un produs cântărit e un articol. */
 const articole = produse => produse.filter(p => p.tip === "produs").reduce((s, p) => s + (p.unitate === "kg" ? 1 : Math.abs(p.cantitate) || 1), 0);
@@ -174,11 +177,11 @@ function eDuplicat(b, produse) {
     && (!b.ora || !r[0].ora || r[0].ora.slice(0, 5) === b.ora.slice(0, 5)));
 }
 
-/** O factură poate dubla un bon din altă zi: același magazin și total, la cel mult 60 de zile. Întoarce data lui. */
+/** O factură poate dubla un bon din altă zi: același magazin și total, la cel mult 60 de zile. Întoarce primul produs al celui mai apropiat. */
 function acelasiTotal(b, produse) {
   const zile = p => Math.abs(Date.parse(p.data) - Date.parse(b.data)) / 864e5;
   const bonuri = Map.groupBy(produse.filter(p => p.magazin === b.magazin && zile(p) <= 60), p => p.bon_id);
-  return b.total ? [...bonuri.values()].find(r => Math.abs(r.reduce((s, p) => s + p.final, 0) - b.total) <= 2)?.[0].data ?? null : null;
+  return b.total ? [...bonuri.values()].filter(r => Math.abs(r.reduce((s, p) => s + p.final, 0) - b.total) <= 2).map(r => r[0]).sort((x, y) => zile(x) - zile(y))[0] ?? null : null;
 }
 
 const CERERE_GRUPE = `Mai jos sunt produse de pe bonuri din Franța, câte unul pe linie: număr | magazine | numele de pe bon | numele în română.
@@ -280,7 +283,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       buton.disabled = true;
       mesaj.textContent = "Verific cheia la Google.";
       try {
-        await gemini(MODELE[0], null, cheie);
+        await gemini(MODELE[0], null, cheie).catch(er => { if (!er.trecator) throw er; });  // modelul poate fi ocupat sau retras; cheia e bună
         localStorage.setItem("gemini", cheie);
         alegePoza();
       } catch (er) { mesaj.textContent = er.message; }
@@ -303,21 +306,31 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       el("p", { style: "margin-top:16px" }, leg("Schimbă cheia Gemini", cereCheia)));
   }
 
+  /** Magazinul din câmp, adunat la cel știut, dacă utilizatorul nu a cerut să rămână separat. */
+  const magazinul = input => {
+    const nume = input.value.trim().replace(/\s+/g, " ");
+    return nume === input.dataset.pastrat ? nume : numeMagazin(nume, cunoscute());
+  };
   /** Cu magazinele știute propuse dedesubt, pe măsură ce scrii: lista browserului (datalist) nu apare sigur pe iPhone. */
   function campMagazin(eticheta, valoare, atribute) {
     const caseta = camp(eticheta, "magazin", valoare, { maxlength: "40", ...atribute }), input = caseta.querySelector("input");
     const lista = el("div", { class: "propuneri", role: "group", "aria-label": "Magazine știute" });
-    input.addEventListener("input", () => lista.replaceChildren(...propuse(input.value, cunoscute()).map(m => leg(m, () => {
-      input.value = m;
-      input.dispatchEvent(new Event("input", { bubbles: true }));  // golește lista și anunță formularul
-    }, {}))));
+    const pune = nume => {
+      input.value = nume;
+      input.dispatchEvent(new Event("input", { bubbles: true }));  // reface lista și anunță formularul
+    };
+    input.addEventListener("input", () => {
+      const scris = input.value.trim().replace(/\s+/g, " "), ales = magazinul(input);
+      lista.replaceChildren(...propuse(scris, cunoscute()).map(m => leg(m, () => pune(m), {})), ...(simplu(ales) === simplu(scris) ? []
+        : [leg(`Păstrează „${scris}”`, () => { input.dataset.pastrat = scris; pune(scris); }, {}), el("p", { class: "nota", role: "status" }, `Se adună la ${ales}.`)]));
+    });
     return el("div", {}, caseta, lista);
   }
 
   /** O plată știută doar din extrasul de cont: un bon cu un singur rând. b: plata deja salvată care se modifică. */
   function scriePlata(b = null) {
     const veche = b?.produse[0], alege = alegeCategoria(b ? date.produse.find(p => p.bon_id === b.id).categorie : categoria(FARA_BON));
-    const mesaj = el("p", { role: "alert" }), salveaza = el("button", {}, "Salvează plata"), categorie = alege.querySelector("select");
+    const mesaj = el("p", { role: "alert" }), salveaza = el("button", {}, "Salvează plata"), categorie = alege.querySelector("select"), categoriaVeche = categorie.value;
     const formular = el("form", {}, campMagazin("Magazin sau firmă", b?.magazin, { required: "", placeholder: "ca pe extrasul de cont" }),
       camp("Suma, în euro", "suma", b ? bani(b.total / 100) : "", { ...cifre, required: "", placeholder: "ex. 12,99" }), camp("Data", "data", b?.data ?? azi(), { type: "date", "data-max": azi() }),
       alege, camp("Ce a fost (opțional)", "detalii", veche?.detalii, { maxlength: "60", placeholder: "ex. Tuns" }),
@@ -326,7 +339,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       e.preventDefault();
       mesaj.textContent = "";
       if (!categoriiGata(formular)) return;
-      const v = n => formular.elements.namedItem(n).value.trim().replace(/\s+/g, " "), total = centi(v("suma")), magazin = numeMagazin(v("magazin"), cunoscute()), detalii = v("detalii");
+      const v = n => formular.elements.namedItem(n).value.trim().replace(/\s+/g, " "), total = centi(v("suma")), magazin = magazinul(formular.elements.namedItem("magazin")), detalii = v("detalii");
       if (!(total > 0)) return mesaj.textContent = SUMA_GRESITA;
       // categoria intră în nume: aceeași firmă poate avea plăți de feluri diferite
       const nume_bon = ["Fără bon", magazin, categorie.value, detalii].filter(Boolean).join(", ");
@@ -335,10 +348,11 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       const { greseli } = verificaBon({ ...bon, produse: bon.produse.map(p => ({ ...p, cantitate: 1 })) }, azi(), true);
       if (greseli.length) return mesaj.textContent = greseli.join(" ");
       const seamana = acelasiTotal(bon, date.produse.filter(p => p.bon_id !== b?.id));
-      if (seamana && !confirm(`Ai deja de la ${magazin} o cumpărătură cu același total, din ${ziua(seamana)}. Salvezi și plata aceasta?`)) return;
+      if (seamana && !confirm(`Ai deja de la ${magazin} o cumpărătură cu același total, din ${ziua(seamana.data)}. Salvezi și plata aceasta?`)) return;
       salveaza.disabled = true;
       try {
-        const nume = [{ corectat: false, nume_bon, nume_clar: detalii || `${magazin}, fără bon`, categorie: categorie.value }];
+        // aleasă la modificare, categoria o înlocuiește pe cea ținută minte pentru numele acesta
+        const nume = [{ corectat: Boolean(b) && categorie.value !== categoriaVeche, nume_bon, nume_clar: detalii || `${magazin}, fără bon`, categorie: categorie.value }];
         await (b ? sursa.modifica(b.id, bon, nume) : sursa.salveaza({ ...bon, cheie: ["scan", "fără bon", magazin, bon.data, total, Date.now()].join("|") }, nume));
         const salvat = `${b ? "Plată modificată" : "Plată salvată"}: ${magazin}, ${ziua(bon.data)}, ${euro(total)}.`;
         noteaza(b ? "modificat" : "salvat", salvat);
@@ -408,11 +422,6 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
     finally { clearInterval(secunde); treaz?.release(); }
   }
 
-  const lista = (eticheta, name, valori, ales) => {
-    const s = el("select", { name }, ...valori.map(([v, t]) => el("option", { value: v }, t)));
-    s.value = ales;
-    return el("label", {}, eticheta, s);
-  };
   const cifre = { inputmode: "decimal" };
   const bani = x => typeof x === "number" ? x.toFixed(2).replace(".", ",") : "";
 
@@ -424,7 +433,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
     const numeNou = el("div", { class: "campuri" }, camp("Nume clar", "nume_clar", nume_clar, { maxlength: "120" }), alegeCategoria(categorie, { name: "categorie" }));
     // un produs cunoscut își schimbă numele sau categoria doar dacă le-a atins utilizatorul, nu fiindcă Gemini le-a citit altfel
     numeNou.addEventListener("input", () => { rand.dataset.corectat = "1"; });
-    const ales = returnabile?.length ? lista("Ce ai returnat?", "returnat", [["", "Alege, sau scrie numele mai jos"], ...returnabile.map(x => [x.nume_bon, `${x.nume_clar}, ${euro(Math.round(x.final / x.cantitate))}, ${ziua(x.data)}`])], "") : "";
+    const ales = returnabile?.length ? alege("Ce ai returnat?", "returnat", [["", "Alege, sau scrie numele mai jos"], ...returnabile.map(x => [x.nume_bon, `${x.nume_clar}, ${euro(Math.round(x.final / x.cantitate))}, ${ziua(x.data)}`])], "") : "";
     if (ales) ales.addEventListener("change", e => {
       rand.querySelector("[name=nume_bon]").value = e.target.value;
       numeNou.hidden = Boolean(e.target.value);
@@ -435,7 +444,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       ...(returnabile ? [el("p", { class: "nota" }, "Bonul nu spune ce ai returnat. Salvează-l doar dacă și cumpărătura e în raport, altfel cheltuielile scad prea mult."), ales] : []),
       peBon,
       el("div", { class: "campuri" }, camp("Cantitate", "cantitate", p.cantitate === null ? "" : String(p.cantitate).replace(".", ","), { ...cifre, placeholder: "nescrisă" }),
-        lista("Unitate", "unitate", [["buc", "buc"], ["kg", "kg"]], p.unitate),
+        alege("Unitate", "unitate", [["buc", "buc"], ["kg", "kg"]], p.unitate),
         camp("Preț întreg", "brut", bani(p.brut), cifre), camp("Reducere", "reducere", bani(p.reducere), cifre)),
       numeNou, ...(cunoscut ? [el("p", { class: "nota" }, "Produs știut de pe alt bon. Numele și categoria se schimbă pe toate bonurile.")] : []),
       leg("Scoate produsul", () => { rand.remove(); schimbat(); }));
@@ -461,7 +470,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
         // prețul tipărit rămâne, dacă se potrivește cu ce scrie acum în formular
         pret_unitar: Math.abs(cantitate * tiparit - brut) <= 2 ? tiparit : Math.round(brut / cantitate) };
     });
-    return { nume: [...nume.values()], bon: { magazin: numeMagazin(v(formular, "magazin"), cunoscute()), data: v(formular, "data"), ora: v(formular, "ora") || null,
+    return { nume: [...nume.values()], bon: { magazin: magazinul(formular.elements.namedItem("magazin")), data: v(formular, "data"), ora: v(formular, "ora") || null,
       tip: v(formular, "tip"), total: centi(v(formular, "total")), produse } };
   }
 
@@ -469,15 +478,16 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
   function verifica(citit, model, secunde, id = null) {
     const toateCelelalte = date.produse.filter(p => p.bon_id !== id), altele = toateCelelalte.filter(p => !p.fara_bon), plati = toateCelelalte.filter(p => p.fara_bon);
     const suma = el("p", { role: "status" }), mesaj = el("p", { role: "alert", style: "white-space:pre-line" });
-    const factura = citit.fel === "factura", atentie = el("p", { role: "alert" });
+    const factura = citit.fel === "factura", atentie = el("p", { role: "alert" }), magazin = numeMagazin(citit.magazin, cunoscute(), MAGAZINE);
+    const imbina = el("button", { hidden: "" });
     const produse = el("div", { class: "produse" }), salveaza = el("button", {}, id ? "Salvează modificările" : factura ? "Salvează factura" : "Salvează bonul");
     const unde = el("p", { class: "h-cap" }), cifra = nume => [nume, el("strong", {})];
     const rezumat = [cifra("Articole"), cifra("Total"), cifra("Reduceri")];
     const editare = el("details", {}, el("summary", {}, "Vezi și modifică produsele"),
       el("p", { class: "nota" }, `${id ? "" : `Citit cu ${model}. `}Compară cu ${factura ? "factura" : "bonul"}.`),
       el("div", { class: "campuri" },
-        campMagazin("Magazin", numeMagazin(citit.magazin, cunoscute())),
-        lista("Tip", "tip", [["vanzare", "Cumpărare"], ["retur", "Retur"]], citit.tip),
+        campMagazin("Magazin", magazin),
+        alege("Tip", "tip", [["vanzare", "Cumpărare"], ["retur", "Retur"]], citit.tip),
         camp("Data", "data", /^\d{4}-\d\d-\d\d$/.test(citit.data) ? citit.data : "", { type: "date", "data-max": azi() }),
         camp("Ora", "ora", citit.ora?.match(/^\d\d[:h]\d\d/)?.[0].replace("h", ":"), { type: "time" }),
         camp("Total", "total", bani(citit.total), cifre)),
@@ -509,12 +519,14 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
     }, {});
     const formular = el("form", id ? {} : { "data-scris": "" }, el("div", { class: "hartie" }, unde, el("div", { class: "cifre" }, ...rezumat.map(([n, s]) => el("div", {}, el("span", {}, n), s))), suma), altaData, dubla, dublat, atentie,
       ...(citit.probleme.length ? [el("p", { style: "white-space:pre-line" }, [factura ? "De verificat pe factură:" : "De verificat pe bon:", ...citit.probleme.map(p => `• ${p}`)].join("\n"))] : []),
-      mesaj, editare, salveaza);
+      mesaj, editare, salveaza, imbina);  // după salveaza: Enter îl apasă pe primul
     function schimbat() {
       const { bon } = citesteFormular(formular), { greseli, intrebari, adunat } = verificaBon(bon, azi(), factura);
       unde.textContent = [bon.magazin || "Magazin necunoscut", bon.data ? ziua(bon.data) : "fără dată", bon.ora ?? (factura ? "factură" : "fără oră")].join(", ") + (bon.tip === "retur" ? " (retur)" : "");
       const alta = factura ? null : dataProbabila(bon.data, azi()), seamana = (factura || !bon.ora) && acelasiTotal(bon, altele), plata = acelasiTotal(bon, plati);
-      atentie.textContent = plata ? `Ai trecut deja de la ${bon.magazin} o plată fără bon cu același total, din ${ziua(plata)}. Dacă e aceeași, șterge plata după ce salvezi, altfel se numără de două ori.` : seamana ? `Ai deja de la ${bon.magazin} o cumpărătură cu același total, din ${ziua(seamana)}. Dacă e aceeași, nu o mai salva.` : "";
+      atentie.textContent = plata ? `Ai trecut deja de la ${bon.magazin} o plată fără bon cu același total, din ${ziua(plata.data)}. Dacă e aceeași, apasă „Îmbină cu plata”: ${factura ? "factura" : "bonul"} îi ia locul și suma se numără o singură dată.` : seamana ? `Ai deja de la ${bon.magazin} o cumpărătură cu același total, din ${ziua(seamana.data)}. Dacă e aceeași, nu o mai salva.` : "";
+      imbina.hidden = !plata;
+      if (plata) imbina.textContent = `Îmbină cu plata din ${zi(plata.data)}`;
       altaData.hidden = !alta;
       if (alta) altaData.textContent = `Anul pare citit greșit. Corectează în ${ziua(alta)}`;
       const repetata = bon.produse[reducereDubla(bon)];
@@ -537,7 +549,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
       suma.className = lipsesc || bon.total === null || intrebari.length ? "scump" : "bine";
       return lipsesc || greseli.length + intrebari.length > 0;
     }
-    const retur = citit.tip === "retur", magazin = numeMagazin(citit.magazin, cunoscute());
+    const retur = citit.tip === "retur";
     produse.append(...faraCuponRepetat(faraEcotaxa(citit), citit.total).map(p => retur ? faraNume(p) : p)
       .map(p => randProdus(p, schimbat, retur && !p.nume_bon ? deReturnat(p, magazin, date.produse) : null)));
     formular.addEventListener("input", schimbat);
@@ -552,21 +564,24 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
         return spune(greseli.join("\n"));
       }
       if (eDuplicat(bon, altele)) return spune("Cumpărătura aceasta există deja: același magazin, dată, oră și total. Dacă e greșită, caut-o după magazin sau produs, deschide bonul și apasă „Modifică bonul”.");
+      const plata = e.submitter === imbina ? acelasiTotal(bon, plati) : null;
       mesaj.textContent = "";
-      salveaza.disabled = true;
+      salveaza.disabled = imbina.disabled = true;
       try {
         const rand = { ...bon, cheie: ["scan", bon.magazin, bon.data, bon.ora, bon.total].join("|"), de_verificat: intrebari.join("; "),
           produse: bon.produse.map(({ faraCantitate, nepotrivit, ...p }) => ({ ...p, cantitate: String(p.cantitate) })) };
-        await (id ? sursa.modifica(id, rand, nume) : sursa.salveaza(rand, nume));
-        const salvat = `${id ? "Bon modificat" : factura ? "Factură salvată" : "Bon salvat"}: ${bon.magazin}, ${ziua(bon.data)}, ${euro(bon.total)}.`;
-        noteaza(id ? "modificat" : "salvat", salvat + (intrebari.length ? ` De verificat: ${intrebari.join("; ")}` : ""));
+        // bonul nou se scrie chiar peste rândul plății: ori se schimbă tot, ori nimic
+        await (id ?? plata ? sursa.modifica(id ?? plata.bon_id, rand, nume) : sursa.salveaza(rand, nume));
+        if (id && plata) await sursa.sterge(plata.bon_id);
+        const salvat = `${plata ? `${factura ? "Factură îmbinată" : "Bon îmbinat"} cu plata din ${zi(plata.data)}` : id ? "Bon modificat" : factura ? "Factură salvată" : "Bon salvat"}: ${bon.magazin}, ${ziua(bon.data)}, ${euro(bon.total)}.`;
+        noteaza(plata ? "îmbinat" : id ? "modificat" : "salvat", salvat + (intrebari.length ? ` De verificat: ${intrebari.join("; ")}` : ""));
         fereastra.close();
         incarca(salvat);
       } catch (er) {
         noteaza("eroare", `salvare: ${er.message}`);
         spune(er.message);
       }
-      salveaza.disabled = false;
+      salveaza.disabled = imbina.disabled = false;
     });
     arata(id ? "Modifică bonul" : factura ? "Factură citită" : "Bon citit", formular);
     editare.open = schimbat() || citit.probleme.length > 0 || Boolean(id);

@@ -143,6 +143,11 @@ const sursa = {
     localStorage.setItem("jurnal", JSON.stringify([...coada(), { creat: new Date().toISOString(), fel, mesaj: mesaj.slice(0, 1000) }].slice(-100)));
     trimiteJurnalul();
   },
+  /** Toate tabelele, și cu rândurile ascunse, fără jurnal. */
+  async copie() {
+    const jeton = await jetonul(), tabele = { bonuri: "id", nume: "nume_bon", fixe: "id", masini: "id", masina: "id", culori: "magazin" };
+    return Object.fromEntries(await Promise.all(Object.entries(tabele).map(async ([t, ordine]) => [t, await toate(`${t}?select=*&order=${ordine}`, jeton)])));
+  },
   async jurnal() {
     await trimiteJurnalul();
     return [...await toate("jurnal?select=creat,fel,mesaj&order=id", await jetonul()), ...coada()];
