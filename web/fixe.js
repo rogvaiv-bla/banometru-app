@@ -23,12 +23,14 @@ const anBun = data => /^20\d\d-/.test(data);
 const sumaLa = (c, data) => (c.sume.findLast(s => s.de_la <= data) ?? c.sume[0]).suma;
 /** Ce rămâne de plătit din prețul întreg, după partea primită înapoi (ex. abonamentul de transport, 50% de la angajator). */
 const net = (c, suma) => suma - Math.round(suma * (c.rambursat ?? 0) / 100);
+/** Suma din liste și din luni: la o singură plată, cât ai achitat, chiar dacă primești înapoi; la celelalte, cât te costă. */
+const sumaPlatii = (c, suma) => oSinguraData(c) ? suma : net(c, suma);
 /** Cât vine pe lună din cele active, fiecare cu plata ei următoare. Ce se plătește o singură dată nu intră. */
 const mediaPeLuna = lista => lista.filter(x => !oSinguraData(x.c)).reduce((s, { c, urm }) => s + net(c, sumaLa(c, urm)) / c.luni, 0);
-/** Plățile făcute până la o zi, cu suma de atunci, fără partea primită înapoi. */
+/** Plățile făcute până la o zi, cu suma de atunci. */
 function platile(c, pana) {
   const plati = [];
-  for (let k = 0, d = c.incepe; d <= pana && (!c.termina || d <= c.termina); d = dataPlatii(c, ++k)) plati.push({ data: d, suma: net(c, sumaLa(c, d)) });
+  for (let k = 0, d = c.incepe; d <= pana && (!c.termina || d <= c.termina); d = dataPlatii(c, ++k)) plati.push({ data: d, suma: sumaPlatii(c, sumaLa(c, d)) });
   return plati;
 }
 /** Și cu plata diferită de la început, dacă a fost una. */
@@ -202,10 +204,11 @@ if (sursa.randuri) {
     if (doar && !persoane().includes(doar)) doar = undefined;
     const alese = cheltuieli.filter(c => doar === undefined || aCui(c) === doar), cineva = doar === undefined ? "" : ` · ${numele(doar)}`;
     const toateActive = cheltuieli.map(c => ({ c, urm: urmatoarea(c, acum) })).filter(x => x.urm);
-    const active = toateActive.filter(x => alese.includes(x.c)), incheiate = alese.filter(c => !urmatoarea(c, acum));
-    const rand = (c, suma, cand) => ({ titlu: c.nume, culoare: culoarea(aCui(c)), sub: [c.persoana && doar === undefined ? `${c.persoana} · ` : "", cand, ...(c.rambursat ? [el("span", { style: "display:block" }, `din ${euro(suma)}, ${c.rambursat}% înapoi`)] : []),
+    const active = toateActive.filter(x => alese.includes(x.c) && !oSinguraData(x.c)), incheiate = alese.filter(c => !oSinguraData(c) && !urmatoarea(c, acum));
+    const unice = alese.filter(oSinguraData).sort((a, b) => b.incepe.localeCompare(a.incepe));
+    const rand = (c, suma, cand) => ({ titlu: c.nume, culoare: culoarea(aCui(c)), sub: [c.persoana && doar === undefined ? `${c.persoana} · ` : "", cand, ...(c.rambursat ? [el("span", { style: "display:block" }, oSinguraData(c) ? `primești înapoi ${euro(suma - net(c, suma))}` : `din ${euro(suma)}, ${c.rambursat}% înapoi`)] : []),
       ...(c.avans ? [el("span", { style: "display:block" }, `la început: ${euro(c.avans)}, ${zi(c.avans_data)}${c.avans_detalii ? ` (${c.avans_detalii})` : ""}`)] : [])],
-      val: euro(net(c, suma)), subVal: perioada(c), apasa: () => editeaza(c) });
+      val: euro(sumaPlatii(c, suma)), subVal: perioada(c), apasa: () => editeaza(c) });
     const plati = alese.flatMap(c => toatePlatile(c, sfarsit).map(p => ({ ...p, fel: c.fel, luna: p.data.slice(0, 7) })));
     const felie = (p, text) => ({ text, culoare: p === undefined ? undefined : culoarea(p), suma: mediaPeLuna(toateActive.filter(x => p === undefined || aCui(x.c) === p)), ales: p === doar, apasa: () => { doar = p; deseneazaFixe(); } });
     const cine = persoane();
@@ -214,12 +217,13 @@ if (sursa.randuri) {
       el("div", { class: "cifre" }, cifra(`Pe lună, în medie${cineva}`, euro(mediaPeLuna(active)), true), cifra("Pe an", euro(mediaPeLuna(active) * 12)), cifra("Luna aceasta", euro(sumaPlati(plati.filter(p => p.luna === lunaAsta))))),
       sectiune("Ce plătești", cheltuieli.length ? "Apasă pe un rând ca să schimbi suma, să o închei sau să o ștergi." : "", ...(active.length ? felurile(FELURI, cheltuieli).flatMap(f => {
         const ale = active.filter(x => x.c.fel === f).sort((a, b) => a.urm.localeCompare(b.urm));
-        return ale.length ? [el("h3", { class: "h3" }, f, ...(mediaPeLuna(ale) ? [el("span", {}, `${euro(mediaPeLuna(ale))} pe lună`)] : [])), listaDe(ale.map(({ c, urm }) => rand(c, sumaLa(c, urm), candE(c, urm))))] : [];
-      }) : [el("p", { class: "nota" }, incheiate.length ? "Nimic de plătit de acum înainte." : "Nimic adăugat încă. Apasă „Adaugă” și începe cu chiria sau cu un abonament.")]),
-      ...(incheiate.length ? [el("details", {}, el("summary", {}, `Încheiate sau plătite (${incheiate.length})`),
+        return ale.length ? [el("h3", { class: "h3" }, f, el("span", {}, `${euro(mediaPeLuna(ale))} pe lună`)), listaDe(ale.map(({ c, urm }) => rand(c, sumaLa(c, urm), candE(c, urm))))] : [];
+      }) : [el("p", { class: "nota" }, alese.length ? "Nicio cheltuială care se repetă acum." : "Nimic adăugat încă. Apasă „Adaugă” și începe cu chiria sau cu un abonament.")]),
+      ...(unice.length ? [el("h3", { class: "h3" }, "O singură plată"), listaDe(unice.map(c => rand(c, sumaLa(c, c.incepe), candE(c, urmatoarea(c, acum)))), 6)] : []),
+      ...(incheiate.length ? [el("details", {}, el("summary", {}, `Încheiate (${incheiate.length})`),
         listaDe(incheiate.map(c => rand(c, sumaLa(c, c.termina), candE(c, null)))))] : [])),
       ...(plati.length ? [sectiune("Pe luni", "Luna aceasta are și plățile care urmează.", listaPeLuni(plati, felurile(FELURI, cheltuieli)))] : []),
-      el("p", { class: "nota" }, "Ce plătești mai rar e împărțit pe luni, iar partea primită înapoi e deja scăzută. Plata făcută o singură dată și cea diferită de la început intră doar în luna lor, nu și în medie. Sumele de aici nu intră în totalul de la Cumpărături."));
+      el("p", { class: "nota" }, "Ce plătești mai rar e împărțit pe luni, iar partea primită înapoi din plățile care se repetă e deja scăzută. Plata făcută o singură dată și cea diferită de la început intră doar în luna lor, nu și în medie. La „O singură plată” se numără toată suma achitată, chiar dacă primești ceva înapoi. Sumele de aici nu intră în totalul de la Cumpărături."));
   }
 
   const arataFixe = laDeschidere.fixe = () => incarcaPagina(pagina, "cheltuieli fixe", async () => {
