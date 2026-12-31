@@ -12,6 +12,8 @@ const CREEAZA = "+";  // valoarea opțiunii din listă; nu poate fi nume de cate
 
 /** „Casă-și  GRĂDINĂ” -> „casa si gradina” */
 const simplu = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("œ", "oe").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** „saltea” -> „Saltea”; „iPhone” rămâne așa. */
+const cuMajuscula = t => t.replace(/^\p{Ll}(?!\p{Lu})/u, l => l.toUpperCase());
 /** Produsele la care fiecare cuvânt căutat începe un cuvânt din nume, din numele de pe bon sau din magazin. */
 function gasite(produse, text) {
   const cuvinte = simplu(text).split(" ");

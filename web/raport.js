@@ -181,7 +181,7 @@ function corectare(produs) {
       const corectate = await sursa.corecteaza(noi);
       date.produse.forEach(p => {
         const c = corectate[p.nume_bon];
-        if (c) [p.nume_clar, p.categorie] = [c.nume_clar, c.categorie];
+        if (c) [p.nume_clar, p.categorie] = [cuMajuscula(c.nume_clar), c.categorie];
       });
       filtreCategorii();
       deseneaza();
@@ -450,6 +450,7 @@ async function incarca(mesaj = "") {
   }
   document.body.classList.remove("nelogat");
   iaCategorii(date.produse);
+  date.produse.forEach(p => { p.nume_clar = cuMajuscula(p.nume_clar); });
   optiuni($("magazin"), dupaSuma(date.produse).map(([m]) => m).sort((a, b) => a.localeCompare(b, "ro")));
   filtreCategorii();
   const raman = [...date.mesaje, date.necitite.length ? `Fișiere încă necitite: ${date.necitite.length}. Rulează /bonuri în Claude Code.` : ""].filter(Boolean).join("\n");

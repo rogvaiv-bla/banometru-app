@@ -430,7 +430,7 @@ if (sursa.salveaza) {  // doar în aplicația de pe Vercel
     const peBon = camp("Pe bon", "nume_bon", p.nume_bon);
     peBon.hidden = Boolean(returnabile);
     const { nume_clar, categorie } = cunoscut ?? p;
-    const numeNou = el("div", { class: "campuri" }, camp("Nume clar", "nume_clar", nume_clar, { maxlength: "120" }), alegeCategoria(categorie, { name: "categorie" }));
+    const numeNou = el("div", { class: "campuri" }, camp("Nume clar", "nume_clar", cuMajuscula(nume_clar), { maxlength: "120" }), alegeCategoria(categorie, { name: "categorie" }));
     // un produs cunoscut își schimbă numele sau categoria doar dacă le-a atins utilizatorul, nu fiindcă Gemini le-a citit altfel
     numeNou.addEventListener("input", () => { rand.dataset.corectat = "1"; });
     const ales = returnabile?.length ? alege("Ce ai returnat?", "returnat", [["", "Alege, sau scrie numele mai jos"], ...returnabile.map(x => [x.nume_bon, `${x.nume_clar}, ${euro(Math.round(x.final / x.cantitate))}, ${ziua(x.data)}`])], "") : "";
