@@ -31,7 +31,7 @@ function icon(nume) {
 }
 const euro = c => (c / 100).toLocaleString("ro-RO", { style: "currency", currency: "EUR", currencyDisplay: "narrowSymbol" });
 const procent = x => x.toLocaleString("ro-RO", { style: "percent", maximumFractionDigits: 1 });
-const luna = l => new Date(l + "-15").toLocaleDateString("ro-RO", { month: "short", year: "2-digit" });
+const luna = l => new Date(l + "-15").toLocaleDateString("ro-RO", { month: "long", year: "numeric" });
 const suma = randuri => randuri.reduce((s, p) => s + p.final, 0);
 const dupa = (randuri, cheie) => Map.groupBy(randuri, cheie);
 
@@ -58,7 +58,7 @@ function cuX(input) {
     input.focus();
   }, { "aria-label": "Golește câmpul", tabindex: "-1" }));
 }
-const ziua = d => new Date(d + "T12:00").toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" });
+const ziua = d => new Date(d + "T12:00").toLocaleDateString("ro-RO", { day: "numeric", month: "long", year: "numeric" });
 const redus = randuri => randuri.reduce((s, p) => s + p.reducere, 0);
 /** „1 bon”, „5 bonuri”, „30 de bonuri” */
 const nr = (n, unul, multe) => n === 1 ? `1 ${unul}` : `${n} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? "" : "de "}${multe}`;
@@ -272,8 +272,8 @@ function peLuni(produse, luni) {
   const maxim = Math.max(...valori.map(v => v.reduce((s, x) => s + Math.max(0, x), 0)), 1);  // cât se desenează: retururile nu au bară
   const balon = el("div", { class: "balon", "aria-hidden": "true", hidden: "" });
   const coloane = luni.map((l, i) => {
-    const parti = magazine.map((m, j) => ({ m, suma: valori[i][j], bara: el("i", { style: `height:calc((100% - 62px) * ${Math.max(0, valori[i][j]) / maxim});background:${culoare(m)}` }) })).filter(x => x.suma);
-    const coloana = leg([euro(totaluri[i]), ...parti.filter(x => x.suma > 0).map(x => x.bara), el("span", {}, luna(l))],
+    const parti = magazine.map((m, j) => ({ m, suma: valori[i][j], bara: el("i", { style: `height:calc((100% - 82px) * ${Math.max(0, valori[i][j]) / maxim});background:${culoare(m)}` }) })).filter(x => x.suma);
+    const coloana = leg([euro(totaluri[i]), ...parti.filter(x => x.suma > 0).map(x => x.bara), el("span", {}, luna(l).replace(" ", "\n"))],
       () => { ascunde(); detalii(luna(l), peLuna.get(l) ?? []); },
       { class: "coloana", "aria-label": [`${luna(l)}: ${euro(totaluri[i])}`, ...parti.map(x => `${x.m} ${euro(x.suma)}`)].join(", ") });
     const ascunde = () => { balon.hidden = true; coloana.classList.remove("peste"); };
